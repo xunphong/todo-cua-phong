@@ -2242,7 +2242,9 @@ async function addBrand(){
  await loadTasks();renderBrandRows();
 }
 
-window.addEventListener('resize',closePortalDropdown);window.addEventListener('scroll',closePortalDropdown,true);
+window.addEventListener('resize',closePortalDropdown);
+// Do not capture nested dropdown scrolling: it should not close the portal menu.
+window.addEventListener('scroll',closePortalDropdown);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
    document.querySelectorAll('.customSelect.open').forEach(x=>x.classList.remove('open'));
@@ -2250,7 +2252,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 
-loadTasks();renderBrandRows()
+// Startup is handled by js/app.js after the extracted modules have loaded.
 
 async function renameBrand(id){
  const name=$('#brand-'+id).value.trim();if(!name)return;

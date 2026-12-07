@@ -1,7 +1,8 @@
 /* App initialization & global event listeners extracted from index.html */
 
 window.addEventListener('resize',closePortalDropdown);
-window.addEventListener('scroll',closePortalDropdown,true);
+// Listen only for page/window scrolling; do not capture scrolls from dropdowns.
+window.addEventListener('scroll',closePortalDropdown);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     document.querySelectorAll('.customSelect.open').forEach(x=>x.classList.remove('open'));

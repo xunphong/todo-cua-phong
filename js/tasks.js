@@ -17,6 +17,7 @@ async function loadTasks(){
   brands=brandRes.data||[];
   tasks=(taskRes.data||[]).map(r=>{const m=unpackMeta(r.note||'');return {id:r.id,name:r.name,date:r.task_date,cat:r.category,note:m.note,sourceUrl:m.sourceUrl,voiceScript:m.voiceScript,priority:m.priority||'normal',originalDue:m.originalDue||'',createdAt:r.created_at||'',done:r.done,brandId:r.brand_id||null,brand:r.brands?.name||'',platforms:Array.isArray(r.platforms)?r.platforms:[]}});
   renderBrandSelect();
+  if(typeof renderBrandRows==='function')renderBrandRows();
   setSaveState('● Synced');renderTasks()
 }
 
