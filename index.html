@@ -2238,7 +2238,10 @@ async function addBrand(){
  const name=$('#newBrandName').value.trim();if(!name)return;
  const {error}=await db.from('brands').insert({name});
  if(error){alert(error.code==='23505'?'Brand này đã có rồi.':'Không thêm được brand.');return}
- $('#newBrandName').value='';await 
+ $('#newBrandName').value='';
+ await loadTasks();renderBrandRows();
+}
+
 window.addEventListener('resize',closePortalDropdown);window.addEventListener('scroll',closePortalDropdown,true);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
@@ -2248,7 +2251,6 @@ document.addEventListener('keydown',e=>{
 });
 
 loadTasks();renderBrandRows()
-}
 
 async function renameBrand(id){
  const name=$('#brand-'+id).value.trim();if(!name)return;
