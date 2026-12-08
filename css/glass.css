@@ -95,3 +95,47 @@ body:before{
 .summary .dateBig,.summary .progressLine strong,.summary .kpiMetric strong{color:#344D5C!important}
 .summary .kpiRemaining strong{color:#6E9D54!important}
 .summary .track{background:rgba(52,77,92,.16)!important}
+
+
+/* Monthly stats as a single-row table with only an outer frame. */
+.summary .kpiMetrics{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:0;
+  width:100%;
+  max-width:100%;
+  margin-top:12px;
+  overflow:hidden;
+  border:1px solid rgba(52,77,92,.07);
+  border-radius:15px;
+  background:rgba(255,255,255,.24);
+}
+.summary .kpiMetric{
+  display:flex;
+  min-width:0;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:10px 8px;
+  background:transparent;
+  text-align:center;
+  border:0!important;
+}
+.summary .kpiMetric strong,.summary .kpiRemaining strong{flex:0 0 auto;font-size:clamp(17px,2vw,24px);line-height:1;font-weight:800;letter-spacing:-.045em}
+.summary .kpiMetric span{min-width:0;font-size:clamp(9px,1vw,12px);line-height:1.3;font-weight:600;text-align:left}
+.summary .kpiMetric:nth-child(1) strong{color:var(--video)!important}
+.summary .kpiMetric:nth-child(2) strong{color:var(--design)!important}
+.summary .kpiMetric:nth-child(3) strong{color:var(--post)!important}
+.summary .kpiRemaining{background:transparent}
+.summary .kpiRemaining strong{color:#6E9D54!important}
+@media(max-width:700px){
+  .summary .kpiMetrics{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .summary .kpiMetric{gap:4px;padding:8px 4px;}
+  .summary .kpiMetric strong,.summary .kpiRemaining strong{font-size:17px}
+  .summary .kpiMetric span{font-size:9px}
+}
+@media(max-width:380px){
+  .summary .kpiMetric{flex-direction:column;gap:3px;text-align:center}
+  .summary .kpiMetric span{font-size:8px;text-align:center}
+}

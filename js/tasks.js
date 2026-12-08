@@ -148,7 +148,7 @@ function taskBrandColor(t){
 
 function updateDashboard(){
   let d=tasks.filter(t=>t.done&&t.cat==='Edit Video'&&t.date.startsWith(TODAY.slice(0,7))).length,p=Math.min(100,Math.round(d/70*100));
-  $('#todayText').innerHTML=`<span class="kpiMetric"><strong>${d}</strong><span>/ 70 video đã xong</span></span><span class="kpiMetric kpiRemaining"><strong>${Math.max(0,70-d)}</strong><span>video còn thiếu</span></span>`;
+  $('#todayText').innerHTML=`<span class="kpiMetric"><strong>${tasks.filter(t=>t.date.startsWith(TODAY.slice(0,7))&&t.cat==='Edit Video').length}</strong><span>video tháng này</span></span><span class="kpiMetric"><strong>${tasks.filter(t=>t.date.startsWith(TODAY.slice(0,7))&&t.cat==='Design').length}</strong><span>design tháng này</span></span><span class="kpiMetric"><strong>${d}</strong><span>/ 70 video đã xong</span></span><span class="kpiMetric kpiRemaining"><strong>${Math.max(0,70-d)}</strong><span>video còn thiếu</span></span>`;
   $('#todayPct').textContent=p+'%';
   requestAnimationFrame(()=>$('#todayFill').style.width=p+'%');
 
