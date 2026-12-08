@@ -47,7 +47,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background:lin
 .datePicker{position:relative}.dateField{width:100%;border:0;background:#efefef;border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;cursor:pointer}.calendarPopup{position:absolute;left:0;top:49px;width:286px;background:#fff;border:1px solid #e7e7e4;border-radius:12px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.15);z-index:40;opacity:0;transform:translateY(-5px) scale(.98);pointer-events:none;transition:.18s}.calendarPopup.open{opacity:1;transform:none;pointer-events:auto}.calNav{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;margin-bottom:9px}.calNav strong{text-align:center;font-size:11px}.calNav button,.calFoot button{border:0;background:transparent;cursor:pointer}.calNav button{font-size:19px}.calWeek,.calDays{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.calWeek{font-size:8px;color:#999;margin-bottom:4px}.calDays button{height:31px;border:0;background:transparent;border-radius:7px;cursor:pointer;font-size:10px}.calDays button:hover{background:#f1f3f7}.calDays .dim{color:#c1c2c6}.calDays .selected{background:#222;color:#fff}.calDays .today:not(.selected){box-shadow:inset 0 0 0 1px #b8bbc2}.calFoot{text-align:right;border-top:1px solid #eee;margin-top:7px;padding-top:7px}.calFoot button{font-size:9px;color:var(--video);font-weight:700}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.cancel{border:0;background:#ececea;border-radius:999px;padding:10px 14px;cursor:pointer}.saveBtn{border:0;background:var(--video);color:#fff;border-radius:999px;padding:10px 16px;font-weight:750;cursor:pointer}
 @media(max-width:700px){
- body{background:linear-gradient(160deg,#7fa4d0 0 22%,#b7cbe2 22% 48%,#d7e2ef 48%)}.app{width:100%;padding:18px 12px 90px}.top{padding:0 4px}.summary{grid-template-columns:1fr;padding:18px;gap:17px}.dateBig{font-size:24px}.progressLine strong{font-size:23px}.monthCard{padding:18px 14px}.chartWrap{height:210px;margin-top:8px}.legend{grid-template-columns:1fr 1fr}.legendItem{padding:9px}.tasksCard{padding:17px 13px 8px}.tasksHead{align-items:center}.tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.tab{padding:9px 5px}.controls{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.monthPicker{min-width:0;width:100%}.monthMenu{left:0;right:auto;width:min(270px,calc(100vw - 26px))}.task{grid-template-columns:31px minmax(0,1fr) auto;padding:13px 3px}.task .cat,.task .meta{display:none}.taskTitle{font-size:13px}.taskNote{font-size:10px}.more{opacity:1}.tasksViewport{max-height:58vh;padding-right:2px}.groupHead{top:0;padding-top:12px}.modal{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);max-height:92vh;overflow:auto}.show .modal{transform:translateY(0)}.overlay{padding:0;align-items:end}.calendarPopup{position:fixed;left:12px;right:12px;top:auto;bottom:210px;width:auto}.choices{grid-template-columns:1fr 1fr}.add{padding:10px 13px}.head{align-items:center}.total strong{font-size:23px}
+ body{background:linear-gradient(160deg,#7fa4d0 0 22%,#b7cbe2 22% 48%,#d7e2ef 48%)}.app{width:100%;padding:18px 12px 90px}.top{padding:0 4px}.summary{grid-template-columns:1fr;padding:18px;gap:17px}.dateBig{font-size:24px}.progressLine strong{font-size:23px}.monthCard{padding:18px 14px}.chartWrap{height:210px;margin-top:8px}.legend{grid-template-columns:1fr 1fr}.legendItem{padding:9px}.tasksCard{padding:17px 13px 8px}.tasksHead{align-items:center}.tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.tab{padding:9px 5px}.controls{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.monthPicker{min-width:0;width:100%}.brandTaskFilter{width:100%}.monthMenu{left:0;right:auto;width:min(270px,calc(100vw - 26px))}.task{grid-template-columns:31px minmax(0,1fr) auto;padding:13px 3px}.task .cat,.task .meta{display:none}.taskTitle{font-size:13px}.taskNote{font-size:10px}.more{opacity:1}.tasksViewport{max-height:58vh;padding-right:2px}.groupHead{top:0;padding-top:12px}.modal{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);max-height:92vh;overflow:auto}.show .modal{transform:translateY(0)}.overlay{padding:0;align-items:end}.calendarPopup{position:fixed;left:12px;right:12px;top:auto;bottom:210px;width:auto}.choices{grid-template-columns:1fr 1fr}.add{padding:10px 13px}.head{align-items:center}.total strong{font-size:23px}
 }
 .markUnfinished{border:1px solid #b7cbe0;border-radius:9px;background:#eef4fb;color:#3d6698;padding:8px 10px;white-space:nowrap;font-size:11px;font-weight:750;cursor:pointer}.markUnfinished:hover{background:#dceafb}
 .pw-auto-plan{margin-top:12px;padding:12px;border:1px solid #d5e1ef;background:#eaf1fa;border-radius:12px;color:#345f94}.pw-auto-plan label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}.pw-auto-plan input{accent-color:#5b8def}.pw-auto-plan #bulkScheduleHint{font-size:11px;margin-top:7px}
@@ -62,6 +62,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background:lin
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/theme.css">
+
 
 
 <style id="brand-v8">
@@ -992,7 +993,9 @@ h1,h2,h3,.taskTitle{color:var(--ref-black)!important}
 @media(max-width:700px){
  .monthlyOutputCard .head{align-items:flex-start!important;gap:10px}
  .monthlyOutputCard .head>div:last-child{flex-direction:column-reverse!important;align-items:flex-end!important;gap:5px!important}
- .reportMonthPicker{min-width:125px}
+ .reportMonthPicker{min-width:0;width:min(190px,48vw)}
+ .monthlyOutputCard .reportMonthPicker .monthBtn{min-height:44px;height:auto;padding:7px 12px;white-space:normal;line-height:1.25;font-size:13px}
+ .monthlyOutputCard #reportMonthFilterText{display:block;overflow-wrap:anywhere;text-align:center}
  .monthlyOutputCard .chartWrap{height:215px!important;min-height:215px!important}
  .brandChartWrap{height:200px!important;min-height:200px!important;max-height:200px!important}
 }
@@ -1880,6 +1883,23 @@ body:before{
 .pw-pin-num:active{background:#d4e3fa!important}
 .pw-pin-form button[type=submit]{background:var(--video)!important;color:white!important;border-radius:12px!important}
 .pw-pin-dot.filled{background:var(--video)!important;border-color:var(--video)!important}
+/* Make monthly progress numbers easy to scan */
+.summary .kpiMetrics{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:11px}
+.summary .kpiMetric{display:inline-flex;align-items:baseline;gap:5px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.48);color:#384C27}
+.summary .kpiMetric strong{font-size:18px;line-height:1;font-weight:800;letter-spacing:-.04em}
+.summary .kpiMetric span{font-size:10px;font-weight:650;line-height:1.25;color:rgba(52,45,35,.72)}
+.summary .kpiRemaining{background:rgba(255,255,255,.72)}
+.summary .kpiRemaining strong{font-size:20px;color:#355b4b}
+.reportMonthPicker{width:190px;min-width:190px;flex:0 0 190px}
+.monthlyOutputCard .reportMonthPicker .monthBtn{min-height:46px;height:auto;padding:8px 12px;line-height:1.25;white-space:normal;font-size:13px;font-weight:750}
+.monthlyOutputCard #reportMonthFilterText{display:block;width:100%;text-align:center;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .summary .kpiMetrics{gap:6px;margin-top:10px}
+ .summary .kpiMetric{padding:6px 8px}
+ .summary .kpiMetric strong,.summary .kpiRemaining strong{font-size:17px}
+ .summary .kpiMetric span{font-size:9px}
+ .reportMonthPicker{flex:0 1 min(190px,48vw)}
+}
 </style><style id="pwTypographyAndShape">
 /* Shared typography and shape tokens. No color or feature changes. */
 :root{--pw-font-body:"Open Sans",system-ui,sans-serif;--pw-font-heading:"Montserrat",system-ui,sans-serif;--pw-radius-card:16px;--pw-radius-control:10px;--pw-radius-tag:6px}
@@ -1895,22 +1915,24 @@ body,button,input,select,textarea{font-family:var(--pw-font-body)}
 .pw-pin-box h1{font-weight:700;letter-spacing:-.035em}
 .pw-pin-box,.pw-pin-num{border-radius:var(--pw-radius-card)}
 .pw-pin-form button[type="submit"],.pw-pin-form input{border-radius:var(--pw-radius-control)}
-</style></head>
+</style>
+<link rel="stylesheet" href="css/glass.css">
+</head>
 <body>
 <div id="pwPinLayer" class="pw-pin-layer" role="dialog" aria-modal="true" aria-labelledby="pwPinHeading"><div class="pw-pin-box"><div class="pw-pin-badge" aria-hidden="true">🔒</div><h1 id="pwPinHeading">PHONG WORK</h1><p>Không gian làm việc riêng tư của bạn</p><form id="pwPinForm" class="pw-pin-form" autocomplete="off"><input id="pwPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" placeholder="••••••" aria-label="Mã PIN gồm sáu chữ số" autocomplete="off"><div class="pw-pin-dots" id="pwPinDots" aria-label="Số chữ số đã nhập"><span class="pw-pin-dot"></span><span class="pw-pin-dot"></span><span class="pw-pin-dot"></span><span class="pw-pin-dot"></span><span class="pw-pin-dot"></span><span class="pw-pin-dot"></span></div><div class="pw-pin-pad" id="pwPinPad"><button type="button" class="pw-pin-num" data-pin-key="1">1</button><button type="button" class="pw-pin-num" data-pin-key="2">2</button><button type="button" class="pw-pin-num" data-pin-key="3">3</button><button type="button" class="pw-pin-num" data-pin-key="4">4</button><button type="button" class="pw-pin-num" data-pin-key="5">5</button><button type="button" class="pw-pin-num" data-pin-key="6">6</button><button type="button" class="pw-pin-num" data-pin-key="7">7</button><button type="button" class="pw-pin-num" data-pin-key="8">8</button><button type="button" class="pw-pin-num" data-pin-key="9">9</button><span></span><button type="button" class="pw-pin-num" data-pin-key="0">0</button><button type="button" class="pw-pin-num" data-pin-key="back" aria-label="Xóa một số">⌫</button></div><button id="pwPinSubmit" type="submit">Mở khóa →</button></form><p class="pw-pin-message" id="pwPinMessage" role="status">Đang kiểm tra quyền truy cập an toàn…</p></div></div><div class="app">
  <div class="top"><div class="logo">PHONG WORK</div><div class="autosave" id="saveState">● Auto saved</div></div>
- <section class="card summary"><div><div class="label">TODAY</div><div class="dateBig" id="dateText"></div><div class="small" id="todayText"></div></div><div><div class="progressLine"><span>Monthly KPI · 70 videos</span><strong id="todayPct">0%</strong></div><div class="track"><div class="fill" id="todayFill"></div></div></div></section>
+ <section class="card summary"><div><div class="label">TODAY</div><div class="dateBig" id="dateText"></div><div class="kpiMetrics" id="todayText"></div></div><div><div class="progressLine"><span>Monthly KPI · 70 videos</span><strong id="todayPct">0%</strong></div><div class="track"><div class="fill" id="todayFill"></div></div></div></section>
 
  <section class="card tasksCard">
   <div class="tasksHead"><div><h2>Tasks</h2><div class="small">Xem, sửa và quản lý toàn bộ công việc.</div></div><div class="tasksHeadActions"><button class="add secondary" onclick="openBulk()">＋ Add multiple</button><button class="add" onclick="openModal()">＋ Add task</button></div></div>
-  <div class="tabs"><button class="tab active" data-mode="today" onclick="setMode(this)">Today</button><button class="tab" data-mode="week" onclick="setMode(this)">This Week</button><button class="tab" data-mode="all" onclick="setMode(this)">All Tasks</button><button class="tab" data-mode="done" onclick="setMode(this)">Completed</button><button class="tab" data-mode="unfinished" onclick="setMode(this)">Chưa xong</button></div>
+  <div class="tabs"><button class="tab" data-mode="today" onclick="setMode(this)">Today</button><button class="tab" data-mode="week" onclick="setMode(this)">This Week</button><button class="tab active" data-mode="all" onclick="setMode(this)">All Tasks</button><button class="tab" data-mode="posting" onclick="setMode(this)">Đăng Bài</button><button class="tab" data-mode="edit" onclick="setMode(this)">Edit Video</button><button class="tab" data-mode="design" onclick="setMode(this)">Design</button><button class="tab" data-mode="done" onclick="setMode(this)">Completed</button><button class="tab" data-mode="unfinished" onclick="setMode(this)">Chưa xong</button></div>
   <div class="pw-plan-existing"><button type="button" onclick="previewExistingPlan()">↗ Sắp xếp task chưa xong T2–T6</button><small>Chỉ thay ngày của task chưa hoàn thành. Xem trước rồi xác nhận.</small></div>
   <div class="controls"><input class="search" id="search" placeholder="Tìm công việc..." oninput="renderTasks()"><div class="monthPicker">
       <button class="monthBtn" id="monthBtn" type="button" onclick="toggleMonthMenu(event)">
-        <span id="monthFilterText">Tất cả tháng</span>
+        <span id="monthFilterText">Tháng hiện tại</span>
       </button>
       <div class="monthMenu" id="monthMenu"></div>
-    </div><div class="filter"><button class="filterBtn categoryFilter" id="categoryFilterBtn" onclick="toggleMenu()"><span id="filterText">Tất cả</span></button><div class="menu" id="menu"><button onclick="chooseFilter('',this)">Tất cả</button><button onclick="chooseFilter('Edit Video',this)">Edit Video</button><button onclick="chooseFilter('Design',this)">Design</button><button onclick="chooseFilter('Đăng Bài',this)">Đăng Bài</button><button onclick="chooseFilter('Feedback',this)">Feedback</button></div></div></div>
+    </div><div class="filter"><button class="filterBtn categoryFilter" id="categoryFilterBtn" onclick="toggleMenu()"><span id="filterText">Tất cả</span></button><div class="menu" id="menu"><button onclick="chooseFilter('',this)">Tất cả</button><button onclick="chooseFilter('Edit Video',this)">Edit Video</button><button onclick="chooseFilter('Design',this)">Design</button><button onclick="chooseFilter('Đăng Bài',this)">Đăng Bài</button><button onclick="chooseFilter('Feedback',this)">Feedback</button></div></div><select class="brandTaskFilter" id="taskBrandFilter" aria-label="Lọc theo brand" onchange="renderTasks()"><option value="">Tất cả brand</option><option value="__none__">Không có brand</option></select></div>
   <div class="tasksViewport" id="tasksViewport"><div id="tasks"></div></div>
  </section>
 
@@ -2011,7 +2033,7 @@ const SUPABASE_URL='https://ojjzdhkdmvgegdvlvmrm.supabase.co';
 const SUPABASE_KEY='sb_publishable_JoCupAY95g3R_SylOnu2JA_h0405dY_';
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let tasks=[],brands=[];
-let mode='today',filter='',monthFilter='',reportMonth=iso(new Date()).slice(0,7),monthMenuYear=new Date().getFullYear(),selectedCat='Edit Video',selectedPriority='normal',selectedDate=TODAY,calendarCursor=new Date(),editingId=null,chart,brandChart,postingChart;
+let mode='today',filter='',monthFilter=iso(new Date()).slice(0,7),reportMonth=iso(new Date()).slice(0,7),monthMenuYear=new Date().getFullYear(),selectedCat='Edit Video',selectedPriority='normal',selectedDate=TODAY,calendarCursor=new Date(),editingId=null,chart,brandChart,postingChart;
 function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function setSaveState(t){$('#saveState').textContent=t}
 function packMeta(note='',sourceUrl='',voiceScript='',priority='normal',originalDue=''){
@@ -2610,7 +2632,7 @@ async function addBulkTasks(){
 }
 
 document.addEventListener('click',e=>{if(!e.target.closest('#pwDropdownPortal')&&!e.target.closest('.customSelectBtn'))closePortalDropdown();if(!e.target.closest('.customSelect'))document.querySelectorAll('.customSelect').forEach(x=>x.classList.remove('open'));if(!e.target.closest('.filter')){$('#menu').classList.remove('open');document.querySelector('.filter').classList.remove('open')}if(!e.target.closest('.monthPicker'))document.querySelectorAll('.monthPicker').forEach(x=>x.classList.remove('open'));if(!e.target.closest('.datePicker'))$('#calendarPopup').classList.remove('open')});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-let now=new Date();$('#dateText').textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric'}).format(now);$('#monthText').textContent=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(now);const initialReportLabel=new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(now);const pmft=$('#postingMonthFilterText');if(pmft)pmft.textContent=initialReportLabel;const rmft=$('#reportMonthFilterText');if(rmft)rmft.textContent=initialReportLabel;document.addEventListener('click',e=>{
+let now=new Date();$('#dateText').textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric'}).format(now);$('#monthText').textContent=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(now);const initialReportLabel=new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(now);$('#monthFilterText').textContent=initialReportLabel;const pmft=$('#postingMonthFilterText');if(pmft)pmft.textContent=initialReportLabel;const rmft=$('#reportMonthFilterText');if(rmft)rmft.textContent=initialReportLabel;document.addEventListener('click',e=>{
  const picker=document.querySelector('.brandPicker');
  const menu=document.querySelector('#brandMenu');
  if(picker&&menu&&!picker.contains(e.target))menu.classList.remove('show');

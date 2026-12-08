@@ -20,6 +20,7 @@ function renderMonthMenu(){
 function changeMonthYear(n){monthMenuYear+=n;renderMonthMenu()}
 function pickMonth(v,label){
   monthFilter=v;
+  mode='all';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.mode==='all'));
   if(v) reportMonth=v;
   $('#monthFilterText').textContent=label;
   $('#reportMonthFilterText').textContent=label;
@@ -63,6 +64,7 @@ window.pwCompleteFocusTask=async function(id){
 function quickFilter(c){mode='all';filter=c;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.mode==='all'));$('#filterText').textContent=c;$('#categoryFilterBtn').style.background=COLORS[c]+'22';$('#categoryFilterBtn').style.color=COLORS[c];renderTasks();const v=$('#tasksViewport');if(v)v.scrollTop=0;document.querySelector('.tasksCard').scrollIntoView({behavior:'smooth'})}
 function toggleMenu(){document.querySelector('.filter').classList.toggle('open');$('#menu').classList.toggle('open')}
 function chooseFilter(v,el){
+  mode='all';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.mode==='all'));
   filter=v;$('#filterText').textContent=el.textContent;$('#menu').classList.remove('open');document.querySelector('.filter').classList.remove('open');
   let b=$('#categoryFilterBtn');
   if(v){b.style.background=COLORS[v]+'22';b.style.color=COLORS[v];}else{b.style.background='#eee8f8';b.style.color='#75579b'}

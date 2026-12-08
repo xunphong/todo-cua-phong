@@ -17,14 +17,30 @@ async function loadTasks(){
   brands=brandRes.data||[];
   tasks=(taskRes.data||[]).map(r=>{const m=unpackMeta(r.note||'');return {id:r.id,name:r.name,date:r.task_date,cat:r.category,note:m.note,sourceUrl:m.sourceUrl,voiceScript:m.voiceScript,priority:m.priority||'normal',originalDue:m.originalDue||'',createdAt:r.created_at||'',done:r.done,brandId:r.brand_id||null,brand:r.brands?.name||'',platforms:Array.isArray(r.platforms)?r.platforms:[]}});
   renderBrandSelect();
+  renderTaskBrandFilter();
   if(typeof renderBrandRows==='function')renderBrandRows();
   setSaveState('● Synced');renderTasks()
 }
 
 function currentMonthDone(){return tasks.filter(t=>t.done&&t.date.startsWith(reportMonth))}
 
+function renderTaskBrandFilter(){
+  const select=$('#taskBrandFilter');if(!select)return;
+  const current=select.value;
+  const options=brands.map(b=>`<option value="${esc(String(b.id))}">${esc(b.name)}</option>`).join('');
+  select.innerHTML='<option value="">Tất cả brand</option><option value="__none__">Không có brand</option>'+options;
+  if([...select.options].some(o=>o.value===current))select.value=current;
+}
+
 function setMode(el){
   mode=el.dataset.mode;
+  if(mode==='posting'||mode==='edit'||mode==='design'){
+    filter='';
+    $('#filterText').textContent='Tất cả';
+    const categoryBtn=$('#categoryFilterBtn');
+    categoryBtn.style.background='#eee8f8';
+    categoryBtn.style.color='#75579b';
+  }
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   el.classList.add('active');
   renderTasks();
@@ -114,8 +130,14 @@ function filtered(){
   return tasks.filter(t=>{
     let scope=mode==='today'?t.date===TODAY:
               mode==='week'?t.date>=weekStart&&t.date<=weekEnd:
+              mode==='posting'?t.cat==='Đăng Bài':
+              mode==='edit'?t.cat==='Edit Video':
+              mode==='design'?t.cat==='Design':
               mode==='done'?t.done:mode==='unfinished'?!t.done:true;
-    return scope&&(!filter||t.cat===filter)&&(!mon||t.date.startsWith(mon))&&t.name.toLowerCase().includes(q)
+    const selectedBrand=$('#taskBrandFilter')?.value||'';
+    const taskBrandId=t.brandId||brands.find(b=>b.name===t.brand)?.id||'';
+    const brandMatch=!selectedBrand||(selectedBrand==='__none__'?!taskBrandId:String(taskBrandId)===selectedBrand);
+    return scope&&brandMatch&&(!filter||t.cat===filter)&&(!mon||t.date.startsWith(mon))&&t.name.toLowerCase().includes(q)
   }).sort((a,b)=>b.date.localeCompare(a.date)||a.done-b.done)
 }
 function taskBrandColor(t){
@@ -126,7 +148,7 @@ function taskBrandColor(t){
 
 function updateDashboard(){
   let d=tasks.filter(t=>t.done&&t.cat==='Edit Video'&&t.date.startsWith(TODAY.slice(0,7))).length,p=Math.min(100,Math.round(d/70*100));
-  $('#todayText').textContent=`${d}/70 video theo lịch tháng · Còn ${Math.max(0,70-d)} video`;
+  $('#todayText').innerHTML=`<span class="kpiMetric"><strong>${d}</strong><span>/ 70 video đã xong</span></span><span class="kpiMetric kpiRemaining"><strong>${Math.max(0,70-d)}</strong><span>video còn thiếu</span></span>`;
   $('#todayPct').textContent=p+'%';
   requestAnimationFrame(()=>$('#todayFill').style.width=p+'%');
 
