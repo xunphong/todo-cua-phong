@@ -134,16 +134,23 @@ function unpackMeta(raw = '') {
 }
 
 /* ---------- 4. TẢI DỮ LIỆU ---------- */
-async function loadTasks() {
-  setSaveState('Đang đồng bộ…', 'saving');
-  const [taskRes, brandRes] = await Promise.all([
-    db.from('tasks').select('*').order('task_date', { ascending: true }),
-    db.from('brands').select('*').order('name', { ascending: true })
-  ]);
+async function loadTasks({ retries = 0, retryWhenEmpty = false } = {}) {
+  let taskRes, brandRes;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    setSaveState(attempt ? 'Đang thử tải lại…' : 'Đang tải dữ liệu…', 'saving');
+    [taskRes, brandRes] = await Promise.all([
+      db.from('tasks').select('*').order('task_date', { ascending: true }),
+      db.from('brands').select('*').order('name', { ascending: true })
+    ]);
+    const shouldRetry = attempt < retries && (taskRes.error || (retryWhenEmpty && !taskRes.data?.length));
+    if (!shouldRetry) break;
+    if (taskRes.error) console.error('Could not load tasks; retrying', taskRes.error);
+    await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+  }
   if (taskRes.error) {
     console.error('Could not load tasks', taskRes.error);
-    setSaveState('Lỗi tải task', 'error');
-    return;
+    setSaveState('Lỗi tải task · thử tải lại trang', 'error');
+    return false;
   }
   if (brandRes.error) {
     console.error('Could not load brands', brandRes.error);
@@ -162,11 +169,13 @@ async function loadTasks() {
       platforms: Array.isArray(r.platforms) ? r.platforms : []
     };
   });
-  setSaveState(brandRes.error ? 'Task đã tải · lỗi brand' : 'Đã đồng bộ', brandRes.error ? 'error' : 'ok');
+  const taskCount = tasks.length;
+  setSaveState(brandRes.error ? 'Task đã tải · lỗi brand' : taskCount ? 'Đã đồng bộ' : 'Đã tải · chưa có task', brandRes.error ? 'error' : 'ok');
   renderBrandFilter();
   renderBrandSelect();
   renderBrandRows();
   renderTasks();
+  return true;
 }
 
 /* ---------- 5. LỌC + RENDER TASK ---------- */
@@ -1099,12 +1108,10 @@ async function getSession() {
   return res.data.session;
 }
 
-function startApp() {
-  getSession().then(() => {
-    loadTasks().catch(err => {
-      console.error('Task loading failed', err);
-      setSaveState('Lỗi đồng bộ', 'error');
-    });
+async function startApp() {
+  try {
+    await getSession();
+    await loadTasks({ retries: 2, retryWhenEmpty: true });
     if (!document.getElementById('pwRemindersScript')) {
       const script = document.createElement('script');
       script.id = 'pwRemindersScript';
@@ -1112,10 +1119,10 @@ function startApp() {
       script.onerror = () => console.warn('Could not load reminders.js');
       document.body.appendChild(script);
     }
-  }).catch(err => {
+  } catch (err) {
     console.error('Could not start app session', err);
-    setSaveState('Lỗi đồng bộ', 'error');
-  });
+    setSaveState('Lỗi kết nối · thử tải lại trang', 'error');
+  }
 }
 /* ---------- 16. KHỞI TẠO ---------- */
 function updateClock() {
