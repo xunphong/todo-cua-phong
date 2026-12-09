@@ -21,7 +21,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 /* ---------- 2. STATE ---------- */
 let TODAY = iso(new Date());
 let tasks = [], brands = [];
-let mode = 'today', filter = '', brandFilter = '', monthFilter = '', reportMonth = iso(new Date()).slice(0, 7);
+let mode = 'all', filter = '', brandFilter = '', monthFilter = '', reportMonth = iso(new Date()).slice(0, 7);
 let monthMenuYear = new Date().getFullYear(), reportMenuYear = new Date().getFullYear();
 let selectedCat = 'Edit Video', selectedPriority = 'normal';
 let selectedDate = TODAY, calendarCursor = new Date();
@@ -137,15 +137,20 @@ function unpackMeta(raw = '') {
 async function loadTasks() {
   setSaveState('Đang đồng bộ…', 'saving');
   const [taskRes, brandRes] = await Promise.all([
-    db.from('tasks').select('*,brands(id,name)').order('task_date', { ascending: true }),
+    db.from('tasks').select('*').order('task_date', { ascending: true }),
     db.from('brands').select('*').order('name', { ascending: true })
   ]);
-  if (taskRes.error || brandRes.error) {
-    console.error(taskRes.error || brandRes.error);
-    setSaveState('Lỗi đồng bộ', 'error');
+  if (taskRes.error) {
+    console.error('Could not load tasks', taskRes.error);
+    setSaveState('Lỗi tải task', 'error');
     return;
   }
-  brands = brandRes.data || [];
+  if (brandRes.error) {
+    console.error('Could not load brands', brandRes.error);
+  } else {
+    brands = brandRes.data || [];
+  }
+  const brandNames = new Map(brands.map(brand => [String(brand.id), brand.name]));
   tasks = (taskRes.data || []).map(r => {
     const m = unpackMeta(r.note || '');
     return {
@@ -153,11 +158,11 @@ async function loadTasks() {
       note: m.note, sourceUrl: m.sourceUrl, voiceScript: m.voiceScript,
       priority: m.priority || 'normal', originalDue: m.originalDue || '',
       createdAt: r.created_at || '', done: !!r.done,
-      brandId: r.brand_id || null, brand: r.brands?.name || '',
+      brandId: r.brand_id || null, brand: brandNames.get(String(r.brand_id)) || '',
       platforms: Array.isArray(r.platforms) ? r.platforms : []
     };
   });
-  setSaveState('Đã đồng bộ', 'ok');
+  setSaveState(brandRes.error ? 'Task đã tải · lỗi brand' : 'Đã đồng bộ', brandRes.error ? 'error' : 'ok');
   renderBrandFilter();
   renderBrandSelect();
   renderBrandRows();

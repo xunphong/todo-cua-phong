@@ -72,9 +72,9 @@
 
     <!-- Chỉ giữ 5 lối xem. Danh mục đã có bộ lọc riêng bên dưới nên bỏ 4 nút trùng. -->
     <div class="viewTabs" id="viewTabs" role="tablist" aria-label="Chế độ xem">
-      <button class="viewTab" role="tab" type="button" data-mode="today" aria-selected="true" onclick="setMode(this.dataset.mode)">Hôm nay<span class="count"></span></button>
+      <button class="viewTab" role="tab" type="button" data-mode="today" aria-selected="false" onclick="setMode(this.dataset.mode)">Hôm nay<span class="count"></span></button>
       <button class="viewTab" role="tab" type="button" data-mode="week" aria-selected="false" onclick="setMode(this.dataset.mode)">Tuần này<span class="count"></span></button>
-      <button class="viewTab" role="tab" type="button" data-mode="all" aria-selected="false" onclick="setMode(this.dataset.mode)">Tất cả<span class="count"></span></button>
+      <button class="viewTab" role="tab" type="button" data-mode="all" aria-selected="true" onclick="setMode(this.dataset.mode)">Tất cả<span class="count"></span></button>
       <button class="viewTab" role="tab" type="button" data-mode="unfinished" aria-selected="false" onclick="setMode(this.dataset.mode)">Chưa xong<span class="count"></span></button>
       <button class="viewTab" role="tab" type="button" data-mode="done" aria-selected="false" onclick="setMode(this.dataset.mode)">Đã xong<span class="count"></span></button>
     </div>
