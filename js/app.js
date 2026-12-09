@@ -16,7 +16,9 @@ const MONTH_NAMES = ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 
 const MODES = ['today', 'week', 'all', 'unfinished', 'done'];
 const KPI_TARGET = 70;
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
 
 /* ---------- 2. STATE ---------- */
 let TODAY = iso(new Date());
@@ -149,11 +151,14 @@ async function loadTasks({ retries = 0, retryWhenEmpty = false } = {}) {
   }
   if (taskRes.error) {
     console.error('Could not load tasks', taskRes.error);
-    setSaveState('Lỗi tải task · thử tải lại trang', 'error');
+    const message = taskRes.error.message || 'Thử tải lại trang';
+    setSaveState('Lỗi tải task · ' + message, 'error');
+    toast('Supabase từ chối tải task: ' + message);
     return false;
   }
   if (brandRes.error) {
     console.error('Could not load brands', brandRes.error);
+    toast('Supabase từ chối tải brand: ' + (brandRes.error.message || 'lỗi quyền truy cập'));
   } else {
     brands = brandRes.data || [];
   }
@@ -1099,19 +1104,18 @@ function parseBulkClipboard(plain, html) {
 }
 
 /* ---------- 15. SESSION + KHỞI ĐỘNG ---------- */
-async function getSession() {
-  const { data, error } = await db.auth.getSession();
-  if (error) throw error;
-  if (data.session) return data.session;
-  const res = await db.auth.signInAnonymously();
-  if (res.error) throw res.error;
-  return res.data.session;
-}
-
 async function startApp() {
   try {
-    await getSession();
-    await loadTasks({ retries: 2, retryWhenEmpty: true });
+    if (!db) throw new Error('Không tải được thư viện Supabase. Kiểm tra mạng rồi tải lại trang.');
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      setSaveState('Đang tạo phiên đồng bộ…', 'saving');
+      const { error: signInError } = await db.auth.signInAnonymously();
+      if (signInError) throw signInError;
+    }
+    const loaded = await loadTasks({ retries: 2, retryWhenEmpty: false });
+    if (!loaded) return;
     if (!document.getElementById('pwRemindersScript')) {
       const script = document.createElement('script');
       script.id = 'pwRemindersScript';
@@ -1119,9 +1123,11 @@ async function startApp() {
       script.onerror = () => console.warn('Could not load reminders.js');
       document.body.appendChild(script);
     }
-  } catch (err) {
-    console.error('Could not start app session', err);
-    setSaveState('Lỗi kết nối · thử tải lại trang', 'error');
+  } catch (error) {
+    console.error('Could not start app session', error);
+    const message = error.message || 'thử tải lại trang';
+    setSaveState('Lỗi kết nối · ' + message, 'error');
+    toast('Không kết nối được Supabase: ' + message);
   }
 }
 /* ---------- 16. KHỞI TẠO ---------- */
@@ -1140,32 +1146,37 @@ function updateClock() {
 }
 
 function init() {
-  renderCategoryMenu();
-  renderBrandFilter();
-  syncMonthLabels();
-  updateClock();
-  setInterval(updateClock, 1000);
-  $('#bulkDate').addEventListener('change', renderBulkPreview);
-  $('#bulkAutoSchedule').addEventListener('change', renderBulkPreview);
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.picker')) closePickers();
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (confirmResolver) {
-        e.preventDefault();
-        e.stopPropagation();
-        closeConfirmDialog(false);
-        return;
-      }
-      closePickers();
-      closeModal();
-      closeBulk();
-      closeExistingPlan();
-      closeBrandManager();
-    }
-  });
   startApp();
+
+  try {
+    renderCategoryMenu();
+    renderBrandFilter();
+    syncMonthLabels();
+    updateClock();
+    setInterval(updateClock, 1000);
+    $('#bulkDate').addEventListener('change', renderBulkPreview);
+    $('#bulkAutoSchedule').addEventListener('change', renderBulkPreview);
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.picker')) closePickers();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (confirmResolver) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeConfirmDialog(false);
+          return;
+        }
+        closePickers();
+        closeModal();
+        closeBulk();
+        closeExistingPlan();
+        closeBrandManager();
+      }
+    });
+  } catch (error) {
+    console.error('Could not initialize optional app UI', error);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);

@@ -51,6 +51,7 @@ p{margin:0}
 a{color:var(--green-dark)}
 :focus-visible{outline:3px solid rgba(110,157,84,.5);outline-offset:2px}
 
+
 .app{position:relative;z-index:1;width:min(1100px,calc(100% - 40px));margin:0 auto;padding:24px 0 72px}
 .muted{color:var(--muted);font-size:12px}
 .card{background:var(--paper);border:1px solid rgba(62,85,53,.045);border-radius:var(--r-xl);box-shadow:0 8px 24px rgba(43,54,48,.07);padding:22px 24px}
