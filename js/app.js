@@ -8,10 +8,10 @@
 const SUPABASE_URL = 'https://ojjzdhkdmvgegdvlvmrm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_JoCupAY95g3R_SylOnu2JA_h0405dY_';
 
-const COLORS = { 'Edit Video': '#98C96E', 'Design': '#CDDF82', 'Đăng Bài': '#EF7F7A', 'Feedback': '#32463B' };
+const COLORS = { 'Edit Video': '#5688F5', 'Design': '#A58AE8', 'Đăng Bài': '#F08078', 'Feedback': '#39A99A' };
 const CATS = Object.keys(COLORS);
 const PLATFORM_OPTIONS = ['FB/IG', 'Pinterest', 'YouTube', 'TikTok'];
-const PLATFORM_COLORS = ['#98C96E', '#CDDF82', '#EF7F7A', '#32463B'];
+const PLATFORM_COLORS = ['#5688F5', '#A58AE8', '#F08078', '#39A99A'];
 const MONTH_NAMES = ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12'];
 const MODES = ['today', 'week', 'all', 'unfinished', 'done'];
 const KPI_TARGET = 70;
@@ -23,10 +23,10 @@ const db = window.supabase?.createClient
 /* ---------- 2. STATE ---------- */
 let TODAY = iso(new Date());
 let tasks = [], brands = [];
-let mode = 'all', filter = '', brandFilter = '', monthFilter = '', reportMonth = iso(new Date()).slice(0, 7);
-let monthMenuYear = new Date().getFullYear(), reportMenuYear = new Date().getFullYear();
+let mode = 'all', filter = '', brandFilter = '', monthFilter = TODAY.slice(0, 7), reportMonth = TODAY.slice(0, 7), reportBrandFilter = '';
+let monthMenuYear = Number(TODAY.slice(0, 4)), reportMenuYear = Number(TODAY.slice(0, 4));
 let selectedCat = 'Edit Video', selectedPriority = 'normal';
-let selectedDate = TODAY, calendarCursor = new Date();
+let selectedDate = TODAY, calendarCursor = new Date(TODAY + 'T12:00:00');
 let editingId = null, editingBrandId = '', selectedPlatforms = [];
 let bulkItems = [], bulkBrandId = '', bulkCat = 'Edit Video', bulkPlatforms = [];
 let existingPlan = [], planSaving = false;
@@ -39,8 +39,11 @@ const $$ = s => [...document.querySelectorAll(s)];
 
 function iso(d) {
   const x = new Date(d);
-  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
-  return x.toISOString().slice(0, 10);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(x);
+  const value = type => parts.find(part => part.type === type)?.value || '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
 function esc(s = '') {
@@ -220,7 +223,7 @@ function filtered() {
 
 function taskBrandColor(t) {
   const b = brands.find(x => String(x.id) === String(t.brandId));
-  return b?.color || '#B8BEC6';
+  return b?.color || '#A7ACC2';
 }
 
 function taskRow(t) {
@@ -243,7 +246,7 @@ function taskRow(t) {
       </div>
     </div>
     <div class="taskAside">
-      <span class="taskCat" style="--c:${COLORS[t.cat] || '#9AA49B'}"><span class="dot"></span>${esc(t.cat)}</span>
+      <span class="taskCat" style="--c:${COLORS[t.cat] || '#8A90A6'}"><span class="dot"></span>${esc(t.cat)}</span>
       <span class="taskDate ${overdue ? 'is-overdue' : ''}">${dateLabel(t.date)}</span>
       <button class="rowMore" type="button" aria-label="Sửa task" onclick="event.stopPropagation();editTask(${t.id})">⋯</button>
     </div>
@@ -276,153 +279,6 @@ function renderTasks() {
   updateReport();
 }
 
-/* ---------- 6. DASHBOARD + BÁO CÁO ---------- */
-function updateDashboard() {
-  const monthTasks = tasks.filter(t => t.date.startsWith(TODAY.slice(0, 7)));
-  const monthVideos = monthTasks.filter(t => t.cat === 'Edit Video').length;
-  const monthDesign = monthTasks.filter(t => t.cat === 'Design').length;
-  const completedVideos = monthTasks.filter(t => t.done && t.cat === 'Edit Video').length;
-  const remaining = Math.max(0, KPI_TARGET - completedVideos);
-  const pct = Math.min(100, Math.round(completedVideos / KPI_TARGET * 100));
-  $('#kpiPct').textContent = pct + '%';
-  $('#kpiVideo').textContent = monthVideos;
-  $('#kpiDesign').textContent = monthDesign;
-  $('#kpiDone').textContent = completedVideos;
-  $('#kpiRemaining').textContent = remaining;
-  $('#kpiProgress').setAttribute('aria-valuenow', String(Math.min(KPI_TARGET, completedVideos)));
-  requestAnimationFrame(() => { $('#kpiFill').style.width = pct + '%'; });
-
-  const todayTasks = tasks.filter(t => t.date === TODAY);
-  const doneToday = todayTasks.filter(t => t.done).length;
-  const overdue = tasks.filter(t => !t.done && t.date < TODAY).length;
-  $('#kpiNote').textContent = `${completedVideos} trong ${KPI_TARGET} video hoàn thành`;
-  $('#todayDate').textContent = longDate(TODAY);
-  $('#todayLine').innerHTML = `<b>${Math.max(0, todayTasks.length - doneToday)}</b> việc cần làm` +
-    `<span class="sep"></span><b>${doneToday}</b> đã xong` +
-    `<span class="sep"></span><b>${overdue}</b> quá hạn`;
-}
-
-function currentMonthDone() {
-  return tasks.filter(t => t.done && t.date.startsWith(reportMonth));
-}
-
-function drawChart(counts) {
-  try {
-    if (chart) chart.destroy();
-    chart = new Chart($('#chart'), {
-      type: 'bar',
-      data: {
-        labels: CATS,
-        datasets: [{ data: counts, backgroundColor: CATS.map(c => COLORS[c]), borderRadius: 10, borderSkipped: false, maxBarThickness: 64 }]
-      },
-      options: {
-        animation: { duration: 180, easing: 'easeOutQuart' },
-        layout: { padding: { top: 26 } },
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          datalabels: { anchor: 'end', align: 'top', color: '#2B3630', font: { size: 12, weight: '700' }, formatter: v => v },
-          tooltip: { displayColors: false, callbacks: { label: c => c.raw + ' task' } }
-        },
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0, color: '#7C877E', font: { size: 9 } }, grid: { color: '#EDEFE7' }, border: { display: false } },
-          x: { ticks: { color: '#46564D', font: { size: 9, weight: '600' } }, grid: { display: false }, border: { display: false } }
-        }
-      }
-    });
-  } catch (err) { console.warn('Monthly chart error:', err); }
-}
-
-function updateBrandChart() {
-  const mount = $('#brandBarList');
-  if (!mount) return;
-  const done = tasks.filter(t => t.done && t.cat === 'Edit Video' && t.date.startsWith(reportMonth));
-  const grouped = new Map();
-  done.forEach(t => {
-    const b = brands.find(x => String(x.id) === String(t.brandId));
-    const name = b?.name || t.brand || 'Không rõ brand';
-    const color = b?.color || '#9AA49B';
-    const cur = grouped.get(name) || { count: 0, color };
-    cur.count += 1; cur.color = color;
-    grouped.set(name, cur);
-  });
-  const rows = [...grouped.entries()].sort((a, b) => b[1].count - a[1].count);
-  if (!rows.length) {
-    mount.innerHTML = '<div class="muted">Chưa có Edit Video hoàn thành trong tháng này.</div>';
-    return;
-  }
-  const max = Math.max(...rows.map(x => x[1].count), 1);
-  mount.innerHTML = rows.map(([name, o]) => `<div class="barRow">
-      <div class="barName" title="${esc(name)}">${esc(name)}</div>
-      <div class="barTrack"><div class="barFill" style="width:${Math.max(8, Math.round(o.count / max * 100))}%;background:${o.color}"></div></div>
-      <div class="barValue">${o.count}</div>
-    </div>`).join('');
-}
-
-function updatePostingChart() {
-  const mount = $('#postingBars');
-  if (!mount) return;
-  const posts = tasks.filter(t => t.done && t.cat === 'Đăng Bài' && t.date.startsWith(reportMonth));
-  const values = PLATFORM_OPTIONS.map(p => posts.filter(t => (t.platforms || []).includes(p)).length);
-  $('#postingTotal').textContent = posts.length;
-  const max = Math.max(...values, 1);
-  mount.innerHTML = PLATFORM_OPTIONS.map((label, i) => {
-    const v = values[i];
-    const h = v === 0 ? 4 : Math.max(18, Math.round(v / max * 88));
-    return `<div class="colBar">
-      <span class="colValue">${v}</span>
-      <div class="colStage"><div class="colFill" style="height:${h}px;--c:${PLATFORM_COLORS[i]}"></div></div>
-      <span class="colLabel">${label}</span>
-    </div>`;
-  }).join('');
-}
-
-function getMonthHistory() {
-  const byMonth = {};
-  tasks.forEach(t => {
-    const ym = t.date.slice(0, 7);
-    byMonth[ym] ??= { total: 0, done: 0 };
-    byMonth[ym].total++;
-    if (t.done) byMonth[ym].done++;
-  });
-  return Object.entries(byMonth).map(([ym, s]) => {
-    const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
-    return { ym, label: monthLabel(ym), total: s.total, done: s.done, pct };
-  }).sort((a, b) => b.ym.localeCompare(a.ym));
-}
-
-function renderMonthHistory() {
-  const el = $('#monthHistory');
-  if (!el) return;
-  const rows = getMonthHistory();
-  el.innerHTML = rows.length ? rows.map(h => `<button class="historyRow" type="button" aria-current="${reportMonth === h.ym}"
-      onclick="pickMonth('${h.ym}','${esc(h.label)}')">
-      <span><span class="hMon">${h.label}</span><span class="hSub">${h.done}/${h.total} task</span></span>
-      <span class="hStat">${h.done}/${h.total}</span>
-      <span class="hPct">${h.pct}%</span>
-    </button>`).join('') : '<div class="muted">Chưa có dữ liệu tháng nào.</div>';
-}
-
-function updateReport() {
-  const done = currentMonthDone();
-  const counts = CATS.map(c => done.filter(t => t.cat === c).length);
-  $('#reportTotal').textContent = done.length;
-  $('#reportCaption').textContent = `${monthLabel(reportMonth)} · ${done.length} task hoàn thành`;
-  $('#legend').innerHTML = CATS.map((c, i) =>
-    `<button class="legendTile" type="button" style="--c:${COLORS[c]}" onclick="quickFilter('${c}')"><b>${counts[i]}</b><span><i></i>${c}</span></button>`
-  ).join('');
-  drawChart(counts);
-  updateBrandChart();
-  updatePostingChart();
-  renderMonthHistory();
-
-  const [y, m] = reportMonth.split('-').map(Number);
-  const reportLabel = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
-  $('#brandMonthText').textContent = 'Edit Video hoàn thành theo brand · ' + reportLabel;
-  $('#postingMonthText').textContent = 'Đăng Bài hoàn thành theo nền tảng · ' + reportLabel;
-  syncMonthLabels();
-}
-
 /* ---------- 7. PICKER, THÁNG, TAB, BỘ LỌC ---------- */
 function closePickers(except) {
   $$('.picker.open').forEach(p => { if (p !== except) p.classList.remove('open'); });
@@ -446,7 +302,8 @@ function syncMonthLabels() {
 }
 
 function updateFilterStatus() {
-  const activeCount = Number(!!filter) + Number(!!monthFilter) + Number(!!brandFilter);
+  const monthIsDefault = monthFilter === TODAY.slice(0, 7);
+  const activeCount = Number(!!filter) + Number(!monthIsDefault) + Number(!!brandFilter);
   const reset = $('#filterReset');
   if (reset) reset.hidden = activeCount === 0;
   const summary = $('#filterSummary');
@@ -468,12 +325,14 @@ function updateFilterStatus() {
 function renderMonthMenu() {
   const menu = $('#monthMenu');
   if (!menu) return;
+  const currentYear = Number(TODAY.slice(0, 4));
+  const maxMonth = monthMenuYear === currentYear ? Number(TODAY.slice(5, 7)) : 12;
   menu.innerHTML = `<div class="monthMenuHead">
       <button type="button" aria-label="Năm trước" onclick="event.stopPropagation();changeMonthYear(-1)">‹</button>
       <strong>${monthMenuYear}</strong>
-      <button type="button" aria-label="Năm sau" onclick="event.stopPropagation();changeMonthYear(1)">›</button>
+      <button type="button" aria-label="Năm sau" ${monthMenuYear >= currentYear ? 'disabled' : ''} onclick="event.stopPropagation();changeMonthYear(1)">›</button>
     </div>
-    <div class="monthGrid">${MONTH_NAMES.map((m, i) => {
+    <div class="monthGrid">${MONTH_NAMES.slice(0, maxMonth).map((m, i) => {
       const v = monthMenuYear + '-' + String(i + 1).padStart(2, '0');
       return `<button type="button" aria-current="${monthFilter === v}" onclick="event.stopPropagation();pickMonth('${v}','${m} ${monthMenuYear}')">${m}</button>`;
     }).join('')}</div>
@@ -483,12 +342,14 @@ function renderMonthMenu() {
 function renderReportMonthMenu() {
   const menu = $('#reportMonthMenu');
   if (!menu) return;
+  const currentYear = Number(TODAY.slice(0, 4));
+  const maxMonth = reportMenuYear === currentYear ? Number(TODAY.slice(5, 7)) : 12;
   menu.innerHTML = `<div class="monthMenuHead">
       <button type="button" aria-label="Năm trước" onclick="event.stopPropagation();changeReportYear(-1)">‹</button>
       <strong>${reportMenuYear}</strong>
-      <button type="button" aria-label="Năm sau" onclick="event.stopPropagation();changeReportYear(1)">›</button>
+      <button type="button" aria-label="Năm sau" ${reportMenuYear >= currentYear ? 'disabled' : ''} onclick="event.stopPropagation();changeReportYear(1)">›</button>
     </div>
-    <div class="monthGrid">${MONTH_NAMES.map((m, i) => {
+    <div class="monthGrid">${MONTH_NAMES.slice(0, maxMonth).map((m, i) => {
       const v = reportMenuYear + '-' + String(i + 1).padStart(2, '0');
       return `<button type="button" aria-current="${reportMonth === v}" onclick="event.stopPropagation();pickReportMonth('${v}','${m} ${reportMenuYear}')">${m}</button>`;
     }).join('')}</div>`;
@@ -506,10 +367,21 @@ function toggleReportMonthMenu(e) {
   togglePicker($('#reportMonthPicker'));
 }
 
-function changeMonthYear(n) { monthMenuYear += n; renderMonthMenu(); }
-function changeReportYear(n) { reportMenuYear += n; renderReportMonthMenu(); }
+function changeMonthYear(n) {
+  const currentYear = Number(TODAY.slice(0, 4));
+  if (n > 0 && monthMenuYear >= currentYear) return;
+  monthMenuYear += n;
+  renderMonthMenu();
+}
+function changeReportYear(n) {
+  const currentYear = Number(TODAY.slice(0, 4));
+  if (n > 0 && reportMenuYear >= currentYear) return;
+  reportMenuYear += n;
+  renderReportMonthMenu();
+}
 
 function pickMonth(v, label) {
+  if (v && v > TODAY.slice(0, 7)) return;
   monthFilter = v;
   reportMonth = v || reportMonth;
   if (v) {
@@ -517,20 +389,39 @@ function pickMonth(v, label) {
     reportMenuYear = monthMenuYear;
   }
   closePickers();
-  if (label) {
-    $('#monthFilterText').textContent = label;
-    $('#reportMonthFilterText').textContent = label;
-  }
+  syncMonthLabels();
   renderTasks();
   const vp = $('#listViewport');
   if (vp) vp.scrollTop = 0;
 }
 
 function pickReportMonth(v, label) {
+  if (v > TODAY.slice(0, 7)) return;
   reportMonth = v;
   reportMenuYear = Number(v.slice(0, 4));
   closePickers();
   if (label) $('#reportMonthFilterText').textContent = label;
+  updateReport();
+}
+
+function renderReportBrandMenu() {
+  const menu = $('#reportBrandMenu');
+  if (!menu) return;
+  const options = brands.map(b => `<button class="menuOption" type="button" aria-selected="${reportBrandFilter === String(b.id)}" onclick="pickReportBrand('${esc(String(b.id))}')"><span class="brandDot" style="background:${normalizeHex(b.color) || '#5578F6'}"></span>${esc(b.name)}</button>`).join('');
+  menu.innerHTML = `<button class="menuOption" type="button" aria-selected="${!reportBrandFilter}" onclick="pickReportBrand('')"><span class="brandDot" style="background:#8A90A6"></span>Tất cả brand</button>
+    <button class="menuOption" type="button" aria-selected="${reportBrandFilter === '__none__'}" onclick="pickReportBrand('__none__')"><span class="brandDot" style="background:#D9DDEA"></span>Không có brand</button>` +
+    (options || '<div class="muted" style="padding:8px 10px">Chưa có brand nào</div>');
+}
+
+function toggleReportBrandMenu(e) {
+  e.stopPropagation();
+  renderReportBrandMenu();
+  togglePicker($('#reportBrandPicker'));
+}
+
+function pickReportBrand(id) {
+  reportBrandFilter = id || '';
+  closePickers();
   updateReport();
 }
 
@@ -596,7 +487,7 @@ function onCategoryFilterChange() {
 function resetFilters() {
   filter = '';
   brandFilter = '';
-  monthFilter = '';
+  monthFilter = TODAY.slice(0, 7);
   const search = $('#search');
   if (search) search.value = '';
   const clear = $('#searchClear');
@@ -605,142 +496,14 @@ function resetFilters() {
   renderTasks();
 }
 
-/* ---------- BRAND MANAGER ---------- */
-function openBrandManager() {
-  renderBrandRows();
-  $('#brandOverlay').hidden = false;
-  setTimeout(() => $('#newBrandName')?.focus(), 100);
-}
-
-function closeBrandManager() {
-  $('#brandOverlay').hidden = true;
-  addBrandFromFilter = false;
-}
-
-function normalizeHex(value) {
-  let hex = String(value || '').trim().replace(/^#/, '');
-  if (/^[\da-f]{3}$/i.test(hex)) hex = [...hex].map(char => char + char).join('');
-  return /^[\da-f]{6}$/i.test(hex) ? `#${hex.toUpperCase()}` : null;
-}
-
-function renderBrandRows() {
-  const box = $('#brandRows');
-  if (!box) return;
-  const activeBrands = brands.filter(brand => brand.active !== false);
-  box.innerHTML = activeBrands.map(brand => {
-    const color = normalizeHex(brand.color) || '#9FCA72';
-    return `<div class="brandRow">
-      <input type="text" id="brand-${brand.id}" value="${esc(brand.name)}" aria-label="Tên brand">
-      <div class="hexWrap">
-        <span class="hexSwatch" id="swatch-${brand.id}" style="background:${color}"></span>
-        <input class="hexInput" id="brandHex-${brand.id}" value="${color}" maxlength="7" aria-label="Màu brand"
-          oninput="previewBrandHex(${brand.id},this.value)" onchange="saveBrandHex(${brand.id},this.value)">
-      </div>
-      <button class="btn btn-accent btn-sm" type="button" onclick="renameBrand(${brand.id})">Lưu</button>
-      <button class="btn btn-danger btn-sm" type="button" onclick="removeBrand(${brand.id})">Xóa</button>
-    </div>`;
-  }).join('') || '<div class="brandEmpty">Chưa có brand. Thêm brand mới ở phía trên.</div>';
-}
-
-function previewBrandHex(id, value) {
-  const swatch = $(`#swatch-${id}`);
-  if (swatch) swatch.style.background = normalizeHex(value) || '#D9DDE3';
-}
-
-async function saveBrandHex(id, value) {
-  const color = normalizeHex(value);
-  if (!color) {
-    toast('Mã màu chưa hợp lệ (ví dụ #98C96E)');
-    return;
-  }
-  const { error } = await db.from('brands').update({ color }).eq('id', id);
-  if (error) {
-    console.error(error);
-    toast('Không lưu được màu brand');
-    return;
-  }
-  const brand = brands.find(item => String(item.id) === String(id));
-  if (brand) brand.color = color;
-  const input = $(`#brandHex-${id}`);
-  if (input) input.value = color;
-  previewBrandHex(id, color);
-  renderBrandSelect();
-  renderTasks();
-  updateBrandChart();
-}
-
-async function addBrand() {
-  const input = $('#newBrandName');
-  const name = input.value.trim();
-  if (!name) {
-    input.focus();
-    return;
-  }
-  const { error } = await db.from('brands').insert({ name });
-  if (error) {
-    console.error(error);
-    toast(error.code === '23505' ? 'Tên brand đã tồn tại' : 'Không thêm được brand');
-    return;
-  }
-  input.value = '';
-  await loadTasks();
-  renderBrandRows();
-  if (addBrandFromFilter) {
-    const created = brands.find(b => b.name.toLowerCase() === name.toLowerCase());
-    if (created) brandFilter = String(created.id);
-    addBrandFromFilter = false;
-    closeBrandManager();
-    renderBrandFilter();
-    renderTasks();
-    toast(`Đã thêm brand “${name}” và lọc danh sách`);
-    return;
-  }
-  input.focus();
-}
-
-async function renameBrand(id) {
-  const name = $(`#brand-${id}`)?.value.trim();
-  const color = normalizeHex($(`#brandHex-${id}`)?.value);
-  if (!name) return toast('Tên brand không được để trống');
-  if (!color) return toast('Mã màu chưa hợp lệ (ví dụ #98C96E)');
-  const { error } = await db.from('brands').update({ name, color }).eq('id', id);
-  if (error) {
-    console.error(error);
-    toast(error.code === '23505' ? 'Tên brand đã tồn tại' : 'Không lưu được brand');
-    return;
-  }
-  await loadTasks();
-  renderBrandRows();
-}
-
-async function removeBrand(id) {
-  const brand = brands.find(item => String(item.id) === String(id));
-  if (!brand) return;
-  const accepted = await showConfirmDialog({
-    title: 'Ẩn brand này?',
-    message: `Brand “${brand.name}” sẽ bị ẩn khỏi danh sách. Các task cũ vẫn được giữ nguyên.`,
-    confirmLabel: 'Ẩn brand'
-  });
-  if (!accepted) return;
-  const { error } = await db.from('brands').update({ active: false }).eq('id', id);
-  if (error) {
-    console.error(error);
-    toast('Không xóa được brand');
-    return;
-  }
-  await loadTasks();
-  renderBrandRows();
-}
-
-
 /* ---------- 8. BRAND TRONG FORM ---------- */
 function renderBrandFilter() {
   const menu = $('#brandFilterMenu');
   if (!menu) return;
   const active = brands.filter(b => b.active !== false);
-  menu.innerHTML = `<button class="menuOption" type="button" aria-selected="${!brandFilter}" onclick="pickBrandFilter('')"><span class="brandDot" style="background:#9AA49B"></span>Tất cả brand</button>
-    <button class="menuOption" type="button" aria-selected="${brandFilter === '__none__'}" onclick="pickBrandFilter('__none__')"><span class="brandDot" style="background:#D7D9DC"></span>Không có brand</button>
-    <div class="brandFilterList">${active.map(b => `<button class="menuOption" type="button" aria-selected="${brandFilter === String(b.id)}" onclick="pickBrandFilter('${esc(String(b.id))}')"><span class="brandDot" style="background:${normalizeHex(b.color) || '#9FCA72'}"></span>${esc(b.name)}</button>`).join('')}</div>
+  menu.innerHTML = `<button class="menuOption" type="button" aria-selected="${!brandFilter}" onclick="pickBrandFilter('')"><span class="brandDot" style="background:#8A90A6"></span>Tất cả brand</button>
+    <button class="menuOption" type="button" aria-selected="${brandFilter === '__none__'}" onclick="pickBrandFilter('__none__')"><span class="brandDot" style="background:#D9DDEA"></span>Không có brand</button>
+    <div class="brandFilterList">${active.map(b => `<button class="menuOption" type="button" aria-selected="${brandFilter === String(b.id)}" onclick="pickBrandFilter('${esc(String(b.id))}')"><span class="brandDot" style="background:${normalizeHex(b.color) || '#5578F6'}"></span>${esc(b.name)}</button>`).join('')}</div>
     <div class="brandFilterFooter"><div class="menuDivider" role="separator"></div><button class="menuOption menuAddBrand" type="button" onclick="openBrandManagerFromFilter()"><span aria-hidden="true">＋</span>Thêm brand mới</button></div>`;
   updateFilterStatus();
 }
@@ -769,17 +532,17 @@ function renderBrandSelect() {
   const menu = $('#brandMenu');
   const label = $('#brandBtnText');
   if (!menu || !label) return;
-  const active = brands.filter(b => b.active);
+  const active = brands.filter(b => b.active !== false);
   menu.innerHTML =
     `<button class="menuOption" type="button" aria-selected="${!editingBrandId}" onclick="pickBrand('')">
-      <span class="brandDot" style="background:#D7D9DC"></span>Không chọn brand
+      <span class="brandDot" style="background:#D9DDEA"></span>Không chọn brand
     </button>` +
     (active.map(b => `<button class="menuOption" type="button" aria-selected="${String(editingBrandId) === String(b.id)}" onclick="pickBrand('${b.id}')">
-      <span class="brandDot" style="background:${b.color || '#9FCA72'}"></span>${esc(b.name)}
+      <span class="brandDot" style="background:${b.color || '#5578F6'}"></span>${esc(b.name)}
     </button>`).join('') || '<div class="muted" style="padding:8px 10px">Chưa có brand nào</div>');
   const cur = brands.find(x => String(x.id) === String(editingBrandId));
   label.innerHTML = cur
-    ? `<i class="brandDot" style="background:${cur.color || '#9FCA72'}"></i>${esc(cur.name)}`
+    ? `<i class="brandDot" style="background:${cur.color || '#5578F6'}"></i>${esc(cur.name)}`
     : 'Không chọn brand';
 }
 
@@ -1054,6 +817,7 @@ function openBulk() {
   $('#bulkStepSetup').hidden = true;
   $('#bulkBack').hidden = true;
   $('#bulkNext').textContent = 'Xem trước →';
+  $('#bulkNext').disabled = false;
   $('#bulkCount').textContent = '0 task';
   $('#bulkPreview').innerHTML = '';
   renderBulkBrandMenu();
@@ -1076,6 +840,170 @@ function captureBulkPaste(e) {
   $('#bulkPaste').value = plain;
   bulkItems = parseBulkClipboard(plain, html);
   $('#bulkCount').textContent = bulkItems.length + ' task';
+}
+
+function renderBulkBrandMenu() {
+  const menu = $('#bulkBrandMenu');
+  if (!menu) return;
+  menu.innerHTML = `<button class="menuOption" type="button" onclick="pickBulkBrand('')">Không chọn brand</button>` +
+    brands.filter(b => b.active !== false).map(b => `<button class="menuOption" type="button" onclick="pickBulkBrand('${b.id}')">${esc(b.name)}</button>`).join('');
+  $('#bulkBrandBtnText').textContent = brands.find(b => String(b.id) === String(bulkBrandId))?.name || 'Không chọn brand';
+}
+function renderBulkCatMenu() {
+  const menu = $('#bulkCatMenu');
+  if (!menu) return;
+  menu.innerHTML = CATS.map(c => `<button class="menuOption" type="button" onclick="pickBulkCat('${esc(c)}')">${esc(c)}</button>`).join('');
+  $('#bulkCatBtnText').textContent = bulkCat;
+}
+function renderBulkPlatforms() {
+  const field = $('#bulkPlatformField');
+  if (!field) return;
+  field.hidden = bulkCat !== 'Đăng Bài';
+  $('#bulkPlatformChips').innerHTML = PLATFORM_OPTIONS.map(p => `<button class="platChip" type="button" aria-pressed="${bulkPlatforms.includes(p)}" onclick="toggleBulkPlatform('${p}')">${bulkPlatforms.includes(p) ? '✓ ' : ''}${p}</button>`).join('');
+}
+function toggleBulkBrandMenu(e) { e.stopPropagation(); togglePicker($('#bulkBrandPicker')); }
+function toggleBulkCatMenu(e) { e.stopPropagation(); togglePicker($('#bulkCatPicker')); }
+function pickBulkBrand(id) { bulkBrandId = id || ''; renderBulkBrandMenu(); closePickers(); }
+function pickBulkCat(cat) { bulkCat = CATS.includes(cat) ? cat : CATS[0]; renderBulkCatMenu(); renderBulkPlatforms(); closePickers(); }
+function toggleBulkPlatform(p) { bulkPlatforms = bulkPlatforms.includes(p) ? bulkPlatforms.filter(x => x !== p) : [...bulkPlatforms, p]; renderBulkPlatforms(); }
+function currentBulkItems() {
+  const text = $('#bulkPaste')?.value || '';
+  const plainItems = parseBulkClipboard(text, '');
+  const namesMatch = bulkItems.length === plainItems.length &&
+    bulkItems.every((item, i) => item.name === plainItems[i].name);
+  return namesMatch ? bulkItems : plainItems;
+}
+
+function renderBulkPreview() {
+  const date = $('#bulkDate')?.value || TODAY;
+  const auto = $('#bulkAutoSchedule')?.checked;
+  const items = currentBulkItems();
+  const rows = items.map((item,i) => {
+    let d = new Date(date + 'T12:00:00');
+    if (auto) {
+      if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+      if (d.getDay() === 6) d.setDate(d.getDate() + 2);
+      let weekdays = 0;
+      while (weekdays < i) { d.setDate(d.getDate()+1); if (d.getDay()>0 && d.getDay()<6) weekdays++; }
+    }
+    const due = iso(d);
+    return {...item,date:due};
+  });
+  $('#bulkPreview').innerHTML = '<div class="bulkRow isHead"><span>#</span><span>Task</span><span>Ngày</span></div>' + rows.map((x,i)=>`<div class="bulkRow"><span class="bNum">${i+1}</span><span>${esc(x.name)}${x.url ? ` · ${esc(x.url)}` : ''}</span><span class="bDate">${dateLabel(x.date)}</span></div>`).join('');
+  $('#bulkCount').textContent = `${rows.length} task`;
+  $('#bulkScheduleHint').textContent = auto ? 'Tự xếp theo ngày làm việc T2–T6.' : 'Tất cả task dùng ngày bắt đầu đã chọn.';
+  return rows;
+}
+async function bulkNext() {
+  if ($('#bulkStepPaste').hidden) {
+    const rows = renderBulkPreview();
+    if (!rows.length) return toast('Chưa có task để thêm');
+    bulkItems = rows;
+    const payload = rows.map(x => ({name:x.name,task_date:x.date,category:bulkCat,brand_id:bulkBrandId ? Number(bulkBrandId) : null,platforms:bulkCat === 'Đăng Bài' ? bulkPlatforms : [],note:packMeta('',x.url)}));
+    $('#bulkNext').disabled = true;
+    try {
+      const { error } = await db.from('tasks').insert(payload);
+      if (error) throw error;
+      closeBulk();
+      setSaveState('Đã đồng bộ', 'ok');
+      toast(`Đã thêm ${payload.length} task`);
+      await loadTasks();
+    } catch (error) {
+      console.error('Could not create bulk tasks', error);
+      setSaveState('Lỗi đồng bộ', 'error');
+      toast(error.message ? `Không thêm được task: ${error.message}` : 'Không thêm được danh sách task');
+    } finally {
+      $('#bulkNext').disabled = false;
+    }
+    return;
+  }
+  bulkItems = currentBulkItems();
+  if (!bulkItems.length) return toast('Dán hoặc nhập ít nhất một task');
+  $('#bulkStepPaste').hidden = true; $('#bulkStepSetup').hidden = false; $('#bulkBack').hidden = false; $('#bulkNext').textContent = 'Thêm task';
+  renderBulkPreview(); renderBulkPlatforms();
+}
+function bulkBack() { $('#bulkStepPaste').hidden = false; $('#bulkStepSetup').hidden = true; $('#bulkBack').hidden = true; $('#bulkNext').textContent = 'Xem trước →'; }
+
+/* ---------- 13. XẾP LẠI LỊCH ---------- */
+function closeExistingPlan() {
+  $('#planOverlay').hidden = true;
+  existingPlan = [];
+  planSaving = false;
+}
+
+function previewExistingPlan() {
+  planSaving = false;
+  existingPlan = tasks
+    .filter(t => !t.done && t.cat === 'Edit Video' && t.date < TODAY)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)))
+    .map(t => ({ id: t.id, name: t.name, fromDate: t.date, date: t.date }));
+
+  if (!existingPlan.length) {
+    toast('Không có task Edit Video chưa xong nào để xếp lại');
+    return;
+  }
+
+  const firstWorkday = new Date(TODAY + 'T12:00:00');
+  while (firstWorkday.getDay() === 0 || firstWorkday.getDay() === 6) firstWorkday.setDate(firstWorkday.getDate() + 1);
+  const firstDate = iso(firstWorkday);
+  $('#planStats').textContent = `Đang có ${existingPlan.length} task Edit Video chưa xong tới hôm nay. Ngày mới sẽ rơi vào các ngày làm việc T2–T6, bắt đầu từ ${dateLabel(firstDate)}.`;
+  $('#planTable').innerHTML =
+    '<div class="planRow isHead"><span>Task</span><span>Hiện tại</span><span>Ngày mới</span></div>' +
+    existingPlan.map((row, index) => {
+      const d = new Date(firstDate + 'T12:00:00');
+      let businessDays = 0;
+      while (businessDays < index) {
+        d.setDate(d.getDate() + 1);
+        if (d.getDay() > 0 && d.getDay() < 6) businessDays += 1;
+      }
+      row.date = iso(d);
+      return `<div class="planRow"><strong>${esc(row.name)}</strong><span>${dateLabel(row.fromDate)}</span><span class="bDate">${dateLabel(row.date)}</span></div>`;
+    }).join('');
+
+  if (!existingPlan.some(row => row.date !== row.fromDate)) {
+    toast('Các task đã nằm đúng lịch hiện tại');
+    $('#planOverlay').hidden = true;
+    return;
+  }
+
+  $('#planConfirm').disabled = false;
+  $('#planOverlay').hidden = false;
+}
+
+async function applyExistingPlan() {
+  if (planSaving || !existingPlan.length) return;
+  const changes = existingPlan.filter(row => row.date !== row.fromDate);
+  if (!changes.length) {
+    toast('Không có ngày nào cần thay đổi');
+    return;
+  }
+  planSaving = true;
+  $('#planConfirm').disabled = true;
+  try {
+    const results = await Promise.all(changes.map(row =>
+      db.from('tasks').update({ task_date: row.date, updated_at: new Date().toISOString() }).eq('id', row.id)
+    ));
+    const failed = results.filter(result => result.error).length;
+    if (failed) {
+      console.error('Could not reschedule some tasks', results.filter(result => result.error).map(result => result.error));
+      setSaveState('Lỗi đồng bộ', 'error');
+      toast(`Không lưu được ${failed}/${changes.length} task`);
+      return;
+    }
+  } catch (error) {
+    console.error('Could not reschedule tasks', error);
+    setSaveState('Lỗi đồng bộ', 'error');
+    toast(error.message ? `Không lưu được lịch: ${error.message}` : 'Không thể lưu lịch mới');
+    return;
+  } finally {
+    planSaving = false;
+    $('#planConfirm').disabled = false;
+  }
+  setSaveState('Đã đồng bộ', 'ok');
+  toast(`Đã xếp lại ${changes.length} task`);
+  await loadTasks();
+  $('#planOverlay').hidden = true;
+  existingPlan = [];
 }
 
 function parseBulkClipboard(plain, html) {
@@ -1119,7 +1047,7 @@ async function startApp() {
     if (!document.getElementById('pwRemindersScript')) {
       const script = document.createElement('script');
       script.id = 'pwRemindersScript';
-      script.src = 'reminders.js?v=4';
+      script.src = 'js/reminders.js?v=5';
       script.onerror = () => console.warn('Could not load reminders.js');
       document.body.appendChild(script);
     }
@@ -1136,11 +1064,18 @@ function updateClock() {
   const newToday = iso(now);
   const clock = $('#todayClock');
   if (clock) {
-    clock.textContent = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now);
+    clock.textContent = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
     clock.dateTime = now.toISOString();
   }
   if (newToday !== TODAY) {
+    const previousMonth = TODAY.slice(0, 7);
+    const nextMonth = newToday.slice(0, 7);
     TODAY = newToday;
+    if (monthFilter === previousMonth) monthFilter = nextMonth;
+    if (reportMonth === previousMonth) reportMonth = nextMonth;
+    monthMenuYear = Number(nextMonth.slice(0, 4));
+    reportMenuYear = monthMenuYear;
+    syncMonthLabels();
     renderTasks();
   }
 }

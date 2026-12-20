@@ -3,8 +3,8 @@
   "short_name": "Phong ToDo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#EEF4E6",
-  "theme_color": "#E4F0DC",
+  "background_color": "#F5F7FF",
+  "theme_color": "#F5F7FF",
   "icons": [
     {
       "src": "/icon-192.png",
