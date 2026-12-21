@@ -230,7 +230,8 @@ function taskRow(t) {
   const overdue = !t.done && t.date < TODAY;
   const prio = t.priority && t.priority !== 'normal';
   const prioLabel = t.priority === 'urgent' ? 'Ưu tiên' : 'Linh hoạt';
-  return `<div class="task ${t.done ? 'is-done' : ''}" onclick="editTask(${t.id})">
+  const current = !t.done && String(t.id) === String(currentTaskId);
+  return `<div class="task ${t.done ? 'is-done' : ''} ${current ? 'is-current' : ''}" onclick="editTask(${t.id})">
     <button class="tick" type="button" role="checkbox" aria-checked="${t.done}" aria-label="Đánh dấu hoàn thành"
       onclick="event.stopPropagation();toggle(${t.id})">✓</button>
     <div class="taskBody">
@@ -263,6 +264,7 @@ function renderTabCounts() {
 }
 
 function renderTasks() {
+  currentTaskId = mustDoList()[0]?.id ?? null;
   const list = filtered();
   const groups = {};
   list.forEach(t => (groups[t.date] ??= []).push(t));
@@ -272,6 +274,7 @@ function renderTasks() {
       items.map(taskRow).join('')).join('')
     : `<div class="emptyState"><strong>Không có task phù hợp</strong><span>Thử đổi bộ lọc, chọn tháng khác hoặc thêm task mới.</span></div>`;
   $('#tasks').innerHTML = html;
+  renderMustDo();
   $$('#viewTabs .viewTab').forEach(tab => tab.setAttribute('aria-selected', tab.dataset.mode === mode));
   renderTabCounts();
   updateFilterStatus();
@@ -586,9 +589,254 @@ async function toggle(id) {
     return;
   }
   setSaveState('Đã đồng bộ', 'ok');
+  if (t.done) finishFocus(t);
   window.dispatchEvent(new CustomEvent('pw-task-updated', { detail: { id: t.id, done: t.done } }));
   renderTasks();
   if (t.done) toast('✓ Đã hoàn thành: ' + t.name.slice(0, 40));
+}
+
+/* ---------- 5b. HÀNG ĐỢI HÔM NAY + ĐỒNG HỒ LÀM VIỆC ---------- */
+const WORK_BLOCKS = [[510, 720], [780, 1050]]; // 08:30–12:00 và 13:00–17:30, tính theo phút trong ngày (giờ VN)
+const DEFAULT_MINUTES = { 'Edit Video': 90, 'Design': 45, 'Đăng Bài': 15, 'Feedback': 20 };
+const FOCUS_KEY = 'pw-focus-v1';
+const DURATION_KEY = 'pw-durations-v1';
+let mustDoNotified = false;
+let currentTaskId = null;
+
+function loadJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+}
+
+function hhmm(min) {
+  return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+}
+
+function vnNow() {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const value = type => parts.find(part => part.type === type)?.value || '';
+  const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return { dow: days[value('weekday')] ?? 0, min: Number(value('hour')) * 60 + Number(value('minute')) };
+}
+
+/* Hàng đợi: việc quá hạn trước, sau đó việc hôm nay (Ưu tiên lên đầu). Việc đầu tiên là việc đỏ. */
+function mustDoList() {
+  return tasks
+    .filter(t => !t.done && t.date <= TODAY)
+    .sort((a, b) => a.date.localeCompare(b.date) || Number(b.priority === 'urgent') - Number(a.priority === 'urgent') || String(a.createdAt).localeCompare(String(b.createdAt)));
+}
+
+/* Khi hết việc đến hạn: lấy việc chưa xong sớm nhất trong tương lai để hiện lên (không đổi ngày trong DB). */
+function upcomingList() {
+  return tasks
+    .filter(t => !t.done && t.date > TODAY)
+    .sort((a, b) => a.date.localeCompare(b.date) || Number(b.priority === 'urgent') - Number(a.priority === 'urgent') || String(a.createdAt).localeCompare(String(b.createdAt)));
+}
+
+function estimateMinutes(cat) {
+  // Bỏ các lần đo dưới 5 phút (đo nhầm hoặc thử nghiệm) để không kéo ước lượng xuống còn ~1 phút.
+  const history = (loadJson(DURATION_KEY, {})[cat] || []).filter(m => m >= 5);
+  if (!history.length) return DEFAULT_MINUTES[cat] || 30;
+  return Math.round(history.reduce((sum, m) => sum + m, 0) / history.length);
+}
+
+function remainingWorkMinutes(min) {
+  return WORK_BLOCKS.reduce((sum, [start, end]) => sum + Math.max(0, end - Math.max(start, min)), 0);
+}
+
+/* Xếp từng việc vào các khối giờ làm còn lại trong ngày. */
+function planToday(list, fromMin) {
+  let cursor = fromMin, finish = null, fit = 0;
+  for (const t of list) {
+    let need = estimateMinutes(t.cat);
+    while (need > 0) {
+      const block = WORK_BLOCKS.find(([, end]) => cursor < end);
+      if (!block) break;
+      if (cursor < block[0]) cursor = block[0];
+      const take = Math.min(need, block[1] - cursor);
+      cursor += take;
+      need -= take;
+    }
+    if (need > 0) break;
+    fit++;
+    finish = cursor;
+  }
+  return { finish, fit, overflow: list.length - fit };
+}
+
+function focusState() { return loadJson(FOCUS_KEY, null); }
+
+function startFocus(id) {
+  const t = tasks.find(x => String(x.id) === String(id));
+  if (!t) return;
+  localStorage.setItem(FOCUS_KEY, JSON.stringify({ id: t.id, start: Date.now() }));
+  renderMustDo();
+}
+
+function cancelFocus() {
+  localStorage.removeItem(FOCUS_KEY);
+  renderMustDo();
+}
+
+/* Gọi khi task được tích xong: lưu thời gian thực tế để ước lượng cho các việc sau. */
+function finishFocus(t) {
+  const focus = focusState();
+  if (!focus || String(focus.id) !== String(t.id)) return;
+  const minutes = Math.max(1, Math.round((Date.now() - focus.start) / 60000));
+  const history = loadJson(DURATION_KEY, {});
+  history[t.cat] = [...(history[t.cat] || []), minutes].slice(-20);
+  localStorage.setItem(DURATION_KEY, JSON.stringify(history));
+  localStorage.removeItem(FOCUS_KEY);
+}
+
+function renderMustDo() {
+  const box = $('#mustDo');
+  const nextBox = $('#mustNext');
+  if (!box) return;
+  const due = mustDoList();
+  const list = due.length ? due : upcomingList();
+  const focus = focusState();
+  const running = !!focus && list.some(t => String(t.id) === String(focus.id));
+  box.hidden = !list.length;
+  if (nextBox) nextBox.hidden = list.length < 2;
+  if (!list.length) {
+    box.innerHTML = '';
+    if (nextBox) nextBox.innerHTML = '';
+  } else {
+    const overdueCount = list.filter(t => t.date < TODAY).length;
+    const NEXT_SHOW = 3;
+    const [current, ...next] = list;
+    const currentOverdue = current.date < TODAY;
+    const action = running
+      ? '<button class="btn btn-ghost btn-sm" type="button" onclick="cancelFocus()">Hủy đo</button>'
+      : `<button class="btn btn-primary btn-sm" type="button" onclick="startFocus(${current.id})">▶ Bắt đầu đo</button>`;
+    box.innerHTML = `
+    <div class="mustHead"><span>${due.length ? 'Việc tiếp theo' : 'Việc sắp tới'}</span><span class="muted">${due.length ? list.length + ' việc' + (overdueCount ? ' · ' + overdueCount + ' quá hạn' : '') : dateLabel(current.date)}</span></div>
+    <div class="mustDoItem is-current ${currentOverdue ? 'is-overdue' : ''}">
+      <button class="tick" type="button" role="checkbox" aria-checked="false" aria-label="Đánh dấu hoàn thành" onclick="toggle(${current.id})">✓</button>
+      <div class="mustDoBody" onclick="editTask(${current.id})">
+        <div class="taskTitle">▶ ${esc(current.name)}</div>
+        <div class="taskNote">${due.length ? '1/' + list.length + ' · ' : ''}${esc(current.cat)} · ~${estimateMinutes(current.cat)} phút${currentOverdue ? ' · Quá hạn ' + dateLabel(current.date) : ''}${current.brand ? ' · ' + esc(current.brand) : ''}</div>
+      </div>
+      ${action}
+    </div>`;
+    if (nextBox) {
+      nextBox.innerHTML = next.length ? `
+    <div class="mustHead"><span>Sau đó</span>${next.length > NEXT_SHOW ? `<span class="muted">còn ${next.length - NEXT_SHOW} việc nữa</span>` : ''}</div>
+    <div class="nextList">
+      ${next.slice(0, NEXT_SHOW).map((t, i) => `<div class="mustDoItem ${t.date < TODAY ? 'is-overdue' : ''}">
+        <button class="tick" type="button" role="checkbox" aria-checked="false" aria-label="Đánh dấu hoàn thành" onclick="toggle(${t.id})">✓</button>
+        <div class="mustDoBody" onclick="editTask(${t.id})">
+          <div class="taskTitle">${esc(t.name)}</div>
+          <div class="taskNote">${i + 2}/${list.length} · ${esc(t.cat)} · ~${estimateMinutes(t.cat)} phút${t.date < TODAY ? ' · Quá hạn ' + dateLabel(t.date) : ''}</div>
+        </div>
+      </div>`).join('')}
+    </div>` : '';
+    }
+    if (!mustDoNotified) {
+      mustDoNotified = true;
+      toast('Bạn còn ' + list.length + ' việc hôm nay. Việc đỏ là việc cần làm ngay.');
+    }
+  }
+  updateWorkClock();
+}
+
+function updateWorkClock() {
+  const statusEl = $('#wcStatus');
+  if (!statusEl) return;
+  const now = vnNow();
+  const list = mustDoList();
+  const focus = focusState();
+  const workday = now.dow >= 1 && now.dow <= 5;
+  const inBlock = workday && WORK_BLOCKS.some(([s, e]) => now.min >= s && now.min < e);
+  const left = workday ? remainingWorkMinutes(now.min) : 0;
+  let status;
+  if (!workday) status = 'Cuối tuần · nghỉ';
+  else if (inBlock) status = 'Đang trong giờ làm';
+  else if (now.min < WORK_BLOCKS[0][0]) status = 'Chưa đến giờ làm';
+  else if (now.min >= WORK_BLOCKS[1][1]) status = 'Đã hết giờ làm';
+  else status = 'Nghỉ trưa';
+
+  // Lời khuyên đã gộp vào nhắc tiến độ (renderNudge), nên ở đây chỉ tính giờ dự kiến xong.
+  let finishText = 'Đã xong hết';
+  if (list.length && !workday) finishText = 'Thứ 2';
+  else if (list.length) {
+    const plan = planToday(list, now.min);
+    finishText = plan.finish !== null ? hhmm(plan.finish) : 'Không kịp hôm nay';
+  }
+
+  let focusText = 'Chưa bắt đầu';
+  let focusLabel = 'Đang đo việc hiện tại';
+  if (focus) {
+    const t = tasks.find(x => String(x.id) === String(focus.id));
+    const secs = Math.max(0, Math.floor((Date.now() - focus.start) / 1000));
+    focusText = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+    focusLabel = t ? 'Đang đo: ' + t.name.slice(0, 30) : 'Đang đo việc hiện tại';
+  }
+
+  $('#wcStatus').textContent = status;
+  $('#wcLeft').textContent = left + ' phút';
+  $('#wcFinish').textContent = finishText;
+  $('#wcFocus').textContent = focusText;
+  $('#wcFocusLabel').textContent = focusLabel;
+  renderNudge();
+}
+
+/* ---------- 5c. NHẮC TIẾN ĐỘ TRONG NGÀY ---------- */
+const DAILY_VIDEO_TARGET = 5;
+let lastNudgeSlot = '';
+
+function videosDoneToday() {
+  return tasks.filter(t => t.done && t.cat === 'Edit Video' && t.date === TODAY).length;
+}
+
+function inWorkBlock(now) {
+  return now.dow >= 1 && now.dow <= 5 && WORK_BLOCKS.some(([s, e]) => now.min >= s && now.min < e);
+}
+
+/* Nội dung nhắc: còn bao nhiêu việc, cần bao lâu theo thời gian đo, còn bao nhiêu phút giờ làm, và tiến độ video. */
+function nudgeText() {
+  const now = vnNow();
+  if (!(now.dow >= 1 && now.dow <= 5)) return '';
+  const list = mustDoList();
+  const videos = videosDoneToday();
+  const videoText = `Video hôm nay: ${videos}/${DAILY_VIDEO_TARGET}.`;
+  if (!list.length) {
+    return videos < DAILY_VIDEO_TARGET
+      ? `Việc trong hàng đợi đã xong. ${videoText} Kiểm tra lại xem còn video nào chưa tạo task.`
+      : `Đã xong hàng đợi. ${videoText}`;
+  }
+  const focus = focusState();
+  const current = list[0];
+  let needed = list.reduce((sum, t) => sum + estimateMinutes(t.cat), 0);
+  let currentNote = '';
+  if (focus && String(focus.id) === String(current.id)) {
+    const elapsed = Math.floor((Date.now() - focus.start) / 60000);
+    const currentLeft = Math.max(0, estimateMinutes(current.cat) - elapsed);
+    needed = needed - estimateMinutes(current.cat) + currentLeft;
+    currentNote = ` Việc đỏ còn khoảng ${currentLeft} phút.`;
+  }
+  const left = remainingWorkMinutes(now.min);
+  const plan = planToday(list, now.min);
+  if (plan.overflow > 0) {
+    return `Còn ${list.length} việc, cần khoảng ${needed} phút nhưng giờ làm chỉ còn ${left} phút. Sẽ thiếu ${plan.overflow} việc, làm việc đỏ trước.${currentNote} ${videoText}`;
+  }
+  return `Còn ${list.length} việc, cần khoảng ${needed} phút, giờ làm còn ${left} phút. Dự kiến xong lúc ${hhmm(plan.finish)}.${currentNote} ${videoText}`;
+}
+
+function renderNudge() {
+  const el = $('#wcNudge');
+  if (!el) return;
+  const now = vnNow();
+  const text = nudgeText();
+  el.textContent = text;
+  el.hidden = !text;
+  el.classList.toggle('is-warn', text.includes('Sẽ thiếu'));
+  if (!text || !inWorkBlock(now)) return;
+  const slot = TODAY + '-' + Math.floor(now.min / 30);
+  if (slot !== lastNudgeSlot) {
+    lastNudgeSlot = slot;
+    toast(text);
+  }
 }
 
 window.pwCompleteFocusTask = async function (id) {
@@ -1089,6 +1337,7 @@ function init() {
     syncMonthLabels();
     updateClock();
     setInterval(updateClock, 1000);
+    setInterval(updateWorkClock, 1000);
     $('#bulkDate').addEventListener('change', renderBulkPreview);
     $('#bulkAutoSchedule').addEventListener('change', renderBulkPreview);
     document.addEventListener('click', e => {

@@ -14,14 +14,7 @@ function updateDashboard() {
   $('#kpiProgress').setAttribute('aria-valuenow', String(Math.min(KPI_TARGET, completedVideos)));
   requestAnimationFrame(() => { $('#kpiFill').style.width = pct + '%'; });
 
-  const todayTasks = tasks.filter(t => t.date === TODAY);
-  const doneToday = todayTasks.filter(t => t.done).length;
-  const overdue = tasks.filter(t => !t.done && t.date < TODAY).length;
-  $('#kpiNote').textContent = `${completedVideos} trong ${KPI_TARGET} video hoàn thành`;
   $('#todayDate').textContent = longDate(TODAY);
-  $('#todayLine').innerHTML = `<b>${Math.max(0, todayTasks.length - doneToday)}</b> việc cần làm` +
-    `<span class="sep"></span><b>${doneToday}</b> đã xong` +
-    `<span class="sep"></span><b>${overdue}</b> quá hạn`;
 }
 
 function reportBrandMatches(t) {

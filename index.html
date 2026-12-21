@@ -30,30 +30,47 @@
     </div>
   </div>
 
-  <!-- HERO -->
-  <section class="card todayCard">
-    <div class="todayText">
-      <div class="eyebrow">HÔM NAY · GIỜ HIỆN TẠI</div>
-      <h2 class="todayClock"><span class="clockGlyph" aria-hidden="true">◷</span><time id="todayClock" aria-label="Giờ hiện tại"></time></h2>
+  <!-- HÔM NAY: câu trả lời chính là việc tiếp theo; KPI, danh sách và đồng hồ nằm trong phần chi tiết -->
+  <section class="card todayCard" id="todayCard">
+    <div class="todayHead">
       <div class="todayDate" id="todayDate"></div>
-      <div class="todayMeta">
-        <div class="todayLine" id="todayLine"></div>
+      <time class="todayClock" id="todayClock" aria-label="Giờ hiện tại"></time>
+    </div>
+
+    <!-- VIỆC TIẾP THEO (render bởi renderMustDo) -->
+    <div class="mustDo" id="mustDo" hidden></div>
+
+    <!-- DÒNG TRẠNG THÁI (updateWorkClock) và NHẮC (renderNudge) -->
+    <div class="wcLine">
+      <span id="wcStatus">—</span><span class="dot" aria-hidden="true">·</span><span id="wcLeft">—</span><span class="dot" aria-hidden="true">·</span><span id="wcFocus">—</span>
+    </div>
+    <div class="wcNudge" id="wcNudge" hidden></div>
+
+    <details class="todayMore">
+      <summary>Chi tiết hôm nay</summary>
+      <div class="moreBody">
+        <div class="kpiTop">
+          <span class="kpiLabel">KPI tháng · 70 video</span>
+          <span class="kpiPct" id="kpiPct">0%</span>
+        </div>
+        <div class="track" role="progressbar" aria-label="Tiến độ KPI video tháng này" aria-valuemin="0" aria-valuemax="70" aria-valuenow="0" id="kpiProgress"><div class="fill" id="kpiFill"></div></div>
+        <div class="kpiRow">
+          <div class="kpiCell videoMetric"><b id="kpiVideo">0</b><span>Video tháng</span></div>
+          <div class="kpiCell designMetric"><b id="kpiDesign">0</b><span>Design tháng</span></div>
+          <div class="kpiCell doneMetric"><b id="kpiDone">0</b><span>/ 70 video xong</span></div>
+          <div class="kpiCell remainingMetric"><b id="kpiRemaining">70</b><span>Video còn thiếu</span></div>
+        </div>
+
+        <!-- VIỆC SAU ĐÓ (render bởi renderMustDo) -->
+        <div class="mustNext" id="mustNext" hidden></div>
+
+        <div class="clockGrid" id="workClock">
+          <div class="clockCell"><b id="wcFinish">—</b><span>Dự kiến xong hàng đợi</span></div>
+          <div class="clockCell"><span id="wcFocusLabel">Đang đo việc hiện tại</span></div>
+        </div>
+        <div class="wcHours">Giờ làm T2–T6: 08:30–12:00 · 13:00–17:30</div>
       </div>
-    </div>
-    <div class="todaySide">
-      <div class="kpiTop">
-        <span class="kpiLabel">Monthly KPI · 70 video</span>
-        <span class="kpiPct" id="kpiPct">0%</span>
-      </div>
-      <div class="track" role="progressbar" aria-label="Tiến độ KPI video tháng này" aria-valuemin="0" aria-valuemax="70" aria-valuenow="0" id="kpiProgress"><div class="fill" id="kpiFill"></div></div>
-      <div class="kpiNote" id="kpiNote"></div>
-    </div>
-    <div class="kpiRow">
-      <div class="kpiCell videoMetric"><b id="kpiVideo">0</b><span>Video tháng này</span></div>
-      <div class="kpiCell designMetric"><b id="kpiDesign">0</b><span>Design tháng này</span></div>
-      <div class="kpiCell doneMetric"><b id="kpiDone">0</b><span>/ 70 video đã xong</span></div>
-      <div class="kpiCell remainingMetric"><b id="kpiRemaining">70</b><span>Video còn thiếu</span></div>
-    </div>
+    </details>
   </section>
 
   <!-- TASKS -->

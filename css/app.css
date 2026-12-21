@@ -74,46 +74,40 @@ a{color:var(--green-dark)}
 .iconBtn{display:grid;place-items:center;width:38px;height:38px;border-radius:999px;color:var(--muted);transition:background var(--t),color var(--t)}
 .iconBtn:hover{background:rgba(43,54,48,.07);color:var(--ink)}
 /* ---------- 3A. HERO: HÔM NAY ---------- */
-.todayCard{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px 32px;align-items:center;
-  background:linear-gradient(145deg,#FFFFFF 0%,#F3F6FF 100%);
-  border-color:rgba(255,255,255,.95);padding:22px 26px;border-radius:22px;
-  box-shadow:0 12px 30px rgba(29,29,31,.06)
-}
-.todayText{min-width:0}
-.todayText .eyebrow{font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
-.todayClock{display:flex;align-items:center;gap:12px;margin:10px 0 0;color:var(--ink);font-family:var(--font-head);font-size:clamp(44px,6.5vw,62px);font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-.todayClock time{font:inherit}
-.todayClock .clockGlyph{display:grid;place-items:center;width:34px;height:34px;margin-top:6px;border:1px solid var(--line);border-radius:50%;background:var(--green-soft);color:var(--green-dark);font-family:var(--font-body);font-size:18px;letter-spacing:0}
-.todayDate{width:max-content;max-width:100%;margin-top:14px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper-soft);color:var(--ink-soft);font-size:13px;font-weight:650;line-height:1.5}
-.todayMeta{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:14px}
-.todayLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft)}
-.todayLine b{font-weight:700;color:var(--ink)}
-.todayLine .sep{width:1px;height:12px;background:var(--line-strong)}
-.todayCtas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.todaySide{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper-soft)}
+.todayCard{background:var(--paper);padding:24px 26px;border-radius:22px;box-shadow:var(--sh-1)}
+.todayHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.todayDate{font-family:var(--font-head);font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.todayClock{font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.wcLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:13px;font-weight:600;color:var(--ink-soft)}
+.wcLine .dot{color:var(--line-strong)}
+.wcLine #wcFocus{color:var(--green-dark);font-variant-numeric:tabular-nums}
+.todayMore{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.todayMore > summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-size:12.5px;font-weight:650;color:var(--green-dark)}
+.todayMore > summary::-webkit-details-marker{display:none}
+.todayMore > summary::after{content:'+';font-size:17px;line-height:1;font-weight:500}
+.todayMore[open] > summary::after{content:'−'}
+.moreBody{margin-top:14px}
 .kpiTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .kpiTop .kpiLabel{font-size:11.5px;font-weight:600;color:var(--muted)}
-.kpiTop .kpiPct{font-family:var(--font-head);font-size:30px;font-weight:750;color:var(--ink);letter-spacing:-.04em;line-height:1}
+.kpiTop .kpiPct{font-family:var(--font-head);font-size:22px;font-weight:750;color:var(--ink);letter-spacing:-.04em;line-height:1}
 .track{height:12px;border-radius:99px;background:var(--line);overflow:hidden;box-shadow:none}
 .fill{height:100%;width:0;border-radius:99px;background:var(--green);transition:width .55s var(--ease)}
-.kpiRow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:0;background:var(--paper-soft);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:none}
-.kpiCell{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:12px 10px;background:transparent;text-align:left;white-space:nowrap}
+.kpiRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpiCell{display:flex;flex-direction:column;gap:2px;padding:12px 10px;min-width:0}
 .kpiCell + .kpiCell{border-left:1px solid var(--line)}
-.kpiCell b{font-family:var(--font-head);font-size:21px;font-weight:750;letter-spacing:-.04em;color:var(--ink)}
+.kpiCell b{font-family:var(--font-head);font-size:20px;font-weight:750;letter-spacing:-.04em;color:var(--ink)}
 .kpiCell span{font-size:11px;line-height:1.25;color:var(--muted)}
 .kpiCell.videoMetric b{color:var(--video)}
 .kpiCell.designMetric b{color:var(--design)}
 .kpiCell.doneMetric b{color:var(--green-dark)}
 .kpiCell.remainingMetric b{color:var(--post)}
-.kpiNote{font-size:11px;color:var(--muted);min-height:16px}
 
 /* ---------- 3B. CARD ĐẦU MỤC ---------- */
 .cardHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .cardHead h2{font-size:18px}
 .cardHead .muted{margin-top:3px;line-height:1.5}
 .headActions{display:flex;align-items:center;gap:8px}
-.tasksCard{margin-top:16px;padding:22px 24px 18px}
+.tasksCard{margin-top:18px;padding:22px 24px 18px}
 /* ---------- 3C. VIEW TABS + BỘ LỌC (bố cục tối giản cho người ADHD) ---------- */
 /* Một hàng tab duy nhất: chỉ 5 lối xem. Danh mục không lặp lại ở đây vì đã có bộ lọc. */
 .viewTabs{display:flex;gap:6px;margin:16px 0 12px;padding:0;overflow-x:auto;scrollbar-width:none}
@@ -236,6 +230,40 @@ a{color:var(--green-dark)}
 .emptyState{display:grid;place-items:center;gap:6px;padding:44px 20px;text-align:center;color:var(--muted)}
 .emptyState strong{font-family:var(--font-head);font-size:14px;color:var(--ink-soft)}
 .emptyState span{font-size:12px;max-width:38ch}
+
+/* HÔM NAY: việc tiếp theo là khối nổi bật duy nhất; phần còn lại là chữ và đường kẻ mảnh. */
+.mustDo{margin-top:18px}
+.mustHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--muted)}
+.mustHead .muted{font-weight:500}
+.mustDoItem{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);background:none}
+.mustDoItem:last-child{border-bottom:0}
+.mustDoItem.is-current{padding:14px 16px;border:0;border-radius:14px;background:var(--danger-soft)}
+.mustDoItem.is-current .taskTitle{color:var(--danger);font-size:15px;font-weight:750}
+.mustDoItem.is-overdue .taskNote{color:var(--danger)}
+.mustDoBody{flex:1;min-width:0;cursor:pointer}
+.mustDoBody .taskTitle{font-weight:650;color:var(--ink)}
+.mustDoItem .btn{flex:0 0 auto}
+.mustNext{margin-top:18px}
+.mustNext .mustHead{margin-bottom:0}
+.nextList .mustDoItem{padding:10px 0}
+.nextList .mustDoItem .taskTitle{font-size:13px;font-weight:600;color:var(--ink-soft)}
+
+/* TÓM TẮT THỜI GIAN: nhắc bằng chữ, số liệu là một dải có đường kẻ */
+
+.wcNudge{margin:12px 0 0;font-size:13px;font-weight:650;line-height:1.5;color:var(--ink-soft)}
+.wcNudge.is-warn{color:var(--danger)}
+.clockGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.clockCell{display:flex;flex-direction:column;gap:2px;padding:10px 0 10px 14px;min-width:0}
+.clockCell:first-child{padding-left:0}
+.clockCell + .clockCell{border-left:1px solid var(--line)}
+.clockCell b{font-family:var(--font-head);font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clockCell span{font-size:10.5px;line-height:1.3;color:var(--muted)}
+.wcHours{margin-top:8px;font-size:11px;color:var(--muted)}
+@media (max-width:700px){.clockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.clockCell:first-child{padding-left:0}.clockCell:nth-child(3){border-left:0;padding-left:0}.clockCell:nth-child(n+3){border-top:1px solid var(--line)}}
+
+/* VIỆC ĐỎ TRONG DANH SÁCH TASKS */
+.task.is-current{background:var(--danger-soft);box-shadow:inset 3px 0 0 var(--danger)}
+.task.is-current .taskTitle{color:var(--danger);font-weight:700}
 /* Việc ít dùng nằm cuối card, không tranh chỗ với nút chính */
 .cardFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .cardFoot .muted{max-width:52ch;line-height:1.5}
@@ -419,9 +447,7 @@ input:focus,textarea:focus{border-color:rgba(85,120,246,.58);box-shadow:0 0 0 3p
 @media (max-width:900px){
   .app{width:min(100% - 28px,720px);padding-top:18px}
   .filterField{flex:1 1 46%}
-  .todayCard{grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;padding:20px}
-  .kpiRow{grid-column:1/-1;margin-top:0}
-  .todayClock{font-size:clamp(44px,6vw,58px)}
+  .todayCard{padding:20px}
   .kpiCell{gap:6px;padding-inline:7px}
   .kpiCell span{font-size:10px}
   .legendGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -435,14 +461,8 @@ input:focus,textarea:focus{border-color:rgba(85,120,246,.58);box-shadow:0 0 0 3p
   .top{margin-bottom:11px}
   .logo{font-size:11.5px;padding:6px 11px 6px 7px}
   .saveState{font-size:10px;padding:5px 9px}
-  .todayCard{grid-template-columns:1fr;padding:17px 15px}
-  .todayClock{margin-top:11px;font-size:clamp(46px,13vw,62px);gap:9px}
-  .todayClock .clockGlyph{width:30px;height:30px;font-size:17px}
-  .todayDate{margin-top:13px;padding:6px 11px;font-size:12px}
-  .todayMeta{gap:8px;margin-top:16px}
-  .todaySide{gap:8px;padding:13px 14px}
-  .kpiTop .kpiPct{font-size:26px}
-  .todayCtas .btn{flex:1 1 auto}
+  .todayCard{padding:17px 15px}
+  .todayDate{font-size:20px}
   .kpiRow{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px;border-radius:18px}
   .kpiCell{justify-content:flex-start;padding:10px 12px}
   .kpiCell + .kpiCell{border-left:1px solid var(--line)}

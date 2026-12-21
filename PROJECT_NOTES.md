@@ -8,8 +8,8 @@ PWA quản lý task cho Phong Work, giao diện tiếng Việt. App dùng Supaba
 ## Cấu trúc hiện tại
 - `index.html` — markup UI, modal, các nút/handler inline `onclick`.
 - `css/app.css` — stylesheet tổng; responsive và design tokens ở đầu file.
-- `js/app.js` — state dùng chung, kết nối Supabase, task CRUD, lọc, lịch, bulk task, xếp lại lịch, khởi động app.
-- `js/reports.js` — KPI/dashboard, biểu đồ và lịch sử báo cáo.
+- `js/app.js` — state dùng chung, kết nối Supabase, task CRUD, lọc, lịch, bulk task, xếp lại lịch, hàng đợi hôm nay, đồng hồ làm việc, đo thời gian việc (focus timer), nhắc tiến độ, khởi động app.
+- `js/reports.js` — KPI/dashboard (cập nhật các số trong card "Hôm nay"), biểu đồ và lịch sử báo cáo.
 - `js/brands.js` — quản lý brand (thêm/sửa/ẩn, màu HEX).
 - `js/reminders.js` — nhắc việc phía client, được nạp động sau khi app tải dữ liệu.
 - `manifest.webmanifest` — metadata PWA, màu nền/primary.
@@ -34,7 +34,11 @@ Script được nạp cuối `index.html` theo thứ tự `reports.js`, `brands.
 - Khi thêm màu mới, ưu tiên token sẵn có; tránh hardcode palette khác tông.
 
 ### Bố cục hero "Hôm nay"
-- `.todayCard` là grid 2 cột trên desktop/tablet: trái là giờ/ngày/việc hôm nay (`.todayText`), phải là hộp KPI + thanh tiến độ (`.todaySide`). `.kpiRow` (4 ô thống kê) là hàng riêng full chiều ngang (`grid-column:1/-1`) có vạch chia dọc giữa các ô.
+- `.todayCard` (`#todayCard`) là bản thử "câu trả lời là việc tiếp theo" (đang thử, chưa quyết định giữ). Thứ tự: (1) `.todayHead` gồm ngày `#todayDate` và giờ `#todayClock`; (2) `#mustDo` việc tiếp theo, khối nổi bật duy nhất; (3) `.wcLine` một dòng `#wcStatus · #wcLeft · #wcFocus` cùng câu nhắc `#wcNudge`; (4) `<details class="todayMore">` "Chi tiết hôm nay" chứa KPI (`.kpiTop`, `#kpiProgress`, `.kpiRow` 4 ô), `#mustNext` (việc sau đó) và `#workClock` (`#wcFinish`, `#wcFocusLabel`) cùng dòng giờ làm.
+- Bản backup trước khi thử nằm ở `_backup_hero_v1/` (index.html, css/app.css, js/app.js). Xóa thư mục này sau khi người dùng chọn bản giữ lại.
+- Không dùng khung lồng nhau: chỉ `.mustDoItem.is-current` có nền. Các việc khác và các dòng số liệu chỉ dùng đường kẻ mảnh. Lý do: bản trước có khoảng 8 khung chồng nhau, nhìn như lưới ô vuông.
+- Breakpoint: `≤900px` `.todayTop` vẫn 2 cột (`minmax(0,1fr) minmax(260px,340px)`); `≤700px` về 1 cột, `.clockGrid` 2×2, đồng hồ `clamp(34px,10vw,44px)`; `≤400px` KPI xếp dọc trong từng ô.
+- Đồng hồ `#todayClock` cỡ `clamp(36px,4.6vw,44px)` trên desktop.
 - Breakpoint: `≤900px` vẫn 2 cột co lại (`minmax(0,1fr) minmax(260px,340px)`), KPI full-width; `≤700px` về 1 cột, KPI chuyển 2×2 có vạch chia ngang/dọc; `≤400px` KPI xếp dọc trong từng ô.
 
 ## Các luồng chính
@@ -44,7 +48,13 @@ Script được nạp cuối `index.html` theo thứ tự `reports.js`, `brands.
 - Brand: CRUD/ẩn (không xóa task cũ), chọn màu HEX; brand `active` không có hoặc khác `false` vẫn được xem là active.
 - Bulk: paste danh sách hoặc clipboard có hyperlink → xem trước → chọn brand/category/platform và ngày → insert Supabase. Tự chia ngày theo T2–T6; cần kiểm thử link và lịch ngày sau sửa.
 - Replan: chỉ chọn task **Edit Video chưa xong và đã quá hạn** (`date < TODAY`), xem trước rồi cập nhật ngày vào các ngày làm việc T2–T6 bắt đầu từ ngày làm việc gần nhất.
-- Reminders: client-side only, chỉ hoạt động khi trang đang mở; không ghi DB.
+- Hàng đợi hôm nay (`mustDoList()` trong `app.js`): task chưa xong có `date <= TODAY`, sắp theo ngày (quá hạn trước), rồi ưu tiên `urgent`, rồi `createdAt`. Việc đầu tiên là **việc đỏ / đang làm** (`currentTaskId`, `.task.is-current` trong danh sách Tasks cũng được tô đỏ). Tick việc đỏ thì việc kế tiếp tự lên đầu.
+- Đồng hồ làm việc (`updateWorkClock()`): giờ làm T2–T6 `WORK_BLOCKS` = 08:30–12:00 và 13:00–17:30 (giờ Việt Nam). Hiển thị trạng thái, số phút còn lại trong ngày, giờ dự kiến xong hàng đợi (`planToday()` xếp từng việc vào các khối còn lại; "Không kịp hôm nay" nếu tràn), và thời gian đo việc đang làm.
+- Ước lượng thời gian (`estimateMinutes(cat)`): trung bình các lần đo của danh mục, bỏ lần dưới 5 phút; nếu chưa có dữ liệu dùng mặc định `DEFAULT_MINUTES` (Edit Video 90, Design 45, Đăng Bài 15, Feedback 20 phút). **Các mặc định này là giả định, chưa được người dùng xác nhận.**
+- Đo thời gian việc (focus timer): "▶ Bắt đầu đo" / "Hủy đo" trên việc đỏ. `startFocus(id)` ghi trạng thái vào localStorage; `finishFocus` chạy khi tick và lưu thời lượng. Chỉ đo được một việc một lúc; bắt đầu việc khác sẽ ghi đè. Đo theo đồng hồ tường, không tạm dừng nên thời gian nghỉ được tính vào.
+- Nhắc tiến độ (`renderNudge()` / `nudgeText()`): câu nhắc hiển thị trong card; toast chỉ hiện một lần mỗi khung 30 phút trong giờ làm. Mục tiêu video ngày `DAILY_VIDEO_TARGET = 5`, chỉ tính task `Edit Video` đã xong trong ngày. Câu chứa "Sẽ thiếu" được tô đỏ (`.wcNudge.is-warn`).
+- LocalStorage (không đồng bộ giữa các thiết bị, không lưu vào Supabase): `pw-durations-v1` (thời lượng đo, giữ 20 lần gần nhất mỗi danh mục) và `pw-focus-v1` (việc đang đo). Nếu thấy số liệu ước lượng bất thường, xóa `pw-durations-v1` trong DevTools.
+- Việc quá hạn vẫn nằm đầu hàng đợi cho đến khi được replan hoặc hoàn thành. Chưa có quyết định về việc tự động dời ngày.
 
 ## Trạng thái công việc gần nhất
 - Đã tách reports/dashboard và brand manager ra file riêng.
@@ -53,8 +63,13 @@ Script được nạp cuối `index.html` theo thứ tự `reports.js`, `brands.
 - Đã sửa lọc brand active và style palette thống nhất hơn.
 - Đã thay palette kem/sage bằng hệ cobalt/lavender/coral/teal; đồng bộ CSS, JS, chart, reminder, manifest và `theme-color`.
 - Đã chuyển font toàn app sang Inter (Google Fonts variable) và bỏ link Montserrat/Open Sans không dùng.
-- Đã bố cục lại hero "Hôm nay" (2 cột, KPI full-width) và cho bộ lọc tháng mặc định theo tháng hiện tại, tự chuyển khi sang tháng mới.
-- Validation gần nhất: `node --check` thành công cho `js/app.js`, `js/reports.js`, `js/brands.js`, `js/reminders.js`; manifest parse JSON được; `git diff --check` không có lỗi whitespace đáng kể.
+- Đã thêm hàng đợi hôm nay, đồng hồ làm việc, đo thời gian việc, nhắc tiến độ và tô đỏ việc hiện tại trong danh sách Tasks (xem mục "Các luồng chính").
+- Đã gộp hero, KPI, hàng đợi, đồng hồ và nhắc tiến độ thành một card "Hôm nay" (`#todayCard`). Đã bỏ dòng tóm tắt `#todayLine` (đếm sai khi có việc quá hạn), bỏ khung lồng nhau và giảm cỡ đồng hồ.
+- Đã sửa `#wcNudge`, `#mustDo`, `#workClock` bị trùng ID khi có hai khối cũ còn sót trong HTML.
+- Đề xuất thiết kế kiểu Apple (chưa làm): một việc nổi bật với nút "Bắt đầu" và "Dời sang ngày mai", KPI dạng vòng tròn, đồng hồ và danh sách "Tiếp theo" để sau nút "Xem chi tiết", chỉ dùng 3 cỡ chữ và một màu nhấn. Chờ người dùng chọn có làm bản thử hay không.
+- Validation gần nhất: `node --check` thành công cho `js/app.js`, `js/reports.js`; cân thẻ `<div>` trong `index.html` (142/142). Đã kiểm tra tĩnh (grep ID, không trùng ID). **Chưa mở trình duyệt để xem layout desktop/mobile.** Các lần kiểm tra trước đó: `js/brands.js`, `js/reminders.js` chạy `node --check`; manifest parse JSON; `git diff --check` không có lỗi đáng kể.
+- Chưa test trong trình duyệt các mục sau: tick việc đỏ và việc kế tiếp có lên đầu không, đo thời gian và lưu localStorage, câu nhắc đổi màu khi thiếu việc, layout ≤700px.
+- Việc chưa quyết định: xác nhận các thời lượng mặc định; xử lý việc quá hạn (replan sang hôm nay hay để nguyên); có thêm nút tạm dừng đo không; có reset `pw-focus-v1` khi sang ngày mới không.
 - Chưa có browser automation/test suite; chưa xác nhận thao tác DB live. Khi tiếp tục, ưu tiên mở PWA và thử CRUD task, bulk paste/link, replan trên Supabase test/đúng môi trường.
 
 ## Hướng dẫn khi sửa tiếp
