@@ -56,6 +56,13 @@ Script được nạp cuối `index.html` theo thứ tự `reports.js`, `brands.
 - LocalStorage (không đồng bộ giữa các thiết bị, không lưu vào Supabase): `pw-durations-v1` (thời lượng đo, giữ 20 lần gần nhất mỗi danh mục) và `pw-focus-v1` (việc đang đo). Nếu thấy số liệu ước lượng bất thường, xóa `pw-durations-v1` trong DevTools.
 - Việc quá hạn vẫn nằm đầu hàng đợi cho đến khi được replan hoặc hoàn thành. Chưa có quyết định về việc tự động dời ngày.
 
+## Kiểm soát truy cập (PIN + thiết bị được cấp quyền)
+- `tasks`/`brands` có RLS, policy gọi `public.pw_has_access()`. Hàm trả `true` khi `auth.uid()` có trong `public.pw_authorized_devices` với `authorized_until > now()`. Thiếu quyền thì Supabase trả 0 dòng (app hiện "Đã tải · chưa có task"), **dữ liệu không bị xoá**.
+- `public.pw_unlock(p_pin text)` (SECURITY DEFINER) kiểm tra PIN 6 số với `public.pw_pin_security.pin_hash` (pgcrypto), sai 5 lần thì khoá 15 phút, đúng thì upsert `pw_authorized_devices` hạn 30 ngày.
+- Màn hình PIN nằm inline trong `index.html` (`#pwPinDesign`, `#pwPinLayer`, `#pwPinPreviewLogic`) — lấy từ nhánh `feature/task-reminders-preview` (commit `11d2a40`, `7dd019e`). **Không xoá khối này**: thiếu nó thì thiết bị hết hạn sẽ không có cách mở khoá lại.
+- Luồng khởi động: `js/app.js` chỉ gán `window.pwStartAfterUnlock = () => startApp();`, không tự gọi `startApp()` trong `init()`. Script PIN kiểm tra `rpc('pw_has_access')` trước, nếu chưa có quyền thì hiện form PIN; sau khi mở khoá mới gọi hook để tải task.
+- Khi sửa luồng khởi động/PIN, tăng `?v=` của script trong `index.html` để tránh cache cũ.
+
 ## Trạng thái công việc gần nhất
 - Đã tách reports/dashboard và brand manager ra file riêng.
 - Đã chuyển reminders vào `js/reminders.js` và cập nhật đường dẫn nạp.

@@ -1328,9 +1328,10 @@ function updateClock() {
   }
 }
 
-function init() {
-  startApp();
+window.pwStartAfterUnlock = () => startApp();
 
+function init() {
+  // Task chỉ được tải khi màn hình PIN gọi window.pwStartAfterUnlock() (xem index.html).
   try {
     renderCategoryMenu();
     renderBrandFilter();
